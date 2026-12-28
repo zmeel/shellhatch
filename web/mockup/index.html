@@ -109,12 +109,11 @@
 
       <main class="login" data-screens="login login-problem setup">
         <section class="login-card glass" aria-labelledby="login-title">
-          <p class="brand">
+          <h1 class="brand" id="login-title">
             <svg class="icon" aria-hidden="true"><use href="#i-logo" /></svg> ShellHatch
-          </p>
+          </h1>
 
           <div class="login-form" data-screens="login login-problem">
-            <h1 id="login-title">Sign in to reach your NAS</h1>
             <p class="muted">Use the passkey you saved in Bitwarden.</p>
           </div>
           <p class="message" role="alert" data-screens="login-problem">
@@ -137,7 +136,7 @@
           </p>
 
           <form class="login-form" data-screens="setup" id="setup-form">
-            <h1>Set up your passkey</h1>
+            <h2>Set up your passkey</h2>
             <p class="muted" id="setup-help">
               Get a setup code on your NAS. It works once, for 15 minutes.
               <code class="command">sudo docker exec shellhatch shellhatch setup-code</code>

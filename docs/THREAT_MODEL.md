@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | Status | **Approved on 2026-12-28**, including the accepted risks in section 10. Mitigations and tests are built step by step; see the [implementation plan](IMPLEMENTATION_PLAN.md) for progress. |
+| **Design change pending** | The user wants to log in to a *shell box* and use SSH from there to several servers, not a direct shell on the NAS. Everything below about sshd on the NAS will be revised first. See section 0 of the implementation plan. |
 | Last changed | 2026-12-28 |
 | Update when | A route, dependency, trust boundary, timeout, stored value or login step changes. The same commit must update this file. |
 

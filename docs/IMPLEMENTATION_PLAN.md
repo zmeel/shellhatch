@@ -9,6 +9,27 @@ There are two approval moments:
 - **Gate B (now):** the static mockup, built with `make mockup`. No real interface
   before this.
 
+## 0. Design change, waiting for approval
+
+Requested on 2026-12-28: the login leads to a **shell box**, like
+[shellinabox](https://github.com/sspreitzer/shellinabox-container-image). From
+there the user runs `ssh` to any server. The rest of this plan still describes a
+direct connection to the NAS. Steps 3 and later do not start before this is settled.
+
+Proposal: two containers.
+
+- **ShellHatch** stays as planned: it faces the web and has no shell inside. Its
+  fixed SSH target becomes the shell box instead of the NAS.
+- **Shell box**: a small Linux container with a shell and an SSH client. It is
+  reachable only from ShellHatch, has no NAS folders and is no administrator
+  anywhere.
+
+If the web server is ever broken into, the attacker does not land in the shell
+box with its open SSH connections.
+
+Still to decide: what the shell box remembers between restarts, and which servers
+it may reach. Then the threat model is revised and offered for approval.
+
 ## 1. Decisions
 
 | # | Question | Outcome |

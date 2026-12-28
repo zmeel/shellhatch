@@ -26,18 +26,21 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 650;
+  gap: 12px;
+  font-size: 28px;
+  font-weight: 680;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
 }
 
 .brand .icon {
-  width: 34px;
-  height: 34px;
+  width: 42px;
+  height: 42px;
 }
 
-.login-card h1 {
-  font-size: 30px;
-  font-weight: 680;
+.login-card h2 {
+  font-size: 22px;
+  font-weight: 660;
   line-height: 1.12;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -108,9 +111,5 @@
 @media (max-width: 480px) {
   .login-card {
     padding: 26px 22px;
-  }
-
-  .login-card h1 {
-    font-size: 27px;
   }
 }
