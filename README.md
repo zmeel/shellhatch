@@ -172,6 +172,9 @@ Checks that need your hardware:
 | Change text size, theme or glass effect | Menu → Settings |
 | Close everything | Menu → Log out |
 
+- On a server with an older bash, such as a Synology NAS, pasted lines run at once.
+  Run this there once and log in again (needs bash 4.4 or newer):
+  `echo 'set enable-bracketed-paste on' >> ~/.inputrc`
 - A refresh or lost connection does not close your terminals. They wait 15 minutes.
 - You are signed out after 30 minutes without input, and always after 12 hours.
 - Opening a running terminal in another tab or browser asks for your passkey.
