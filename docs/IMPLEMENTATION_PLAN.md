@@ -154,7 +154,8 @@ base image, usually within a few weeks.
 
 ## 4. Steps
 
-Progress: steps 1 to 6 are done.
+Progress: steps 1 to 7 are done. Step 8 follows after 9 and 10, because the image
+needs the finished interface.
 
 Each step ends with working, tested code, passing linters, and an updated threat
 model where the design changed. "Done when" is the check for that step.

@@ -2,10 +2,12 @@ package httpserver
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -16,15 +18,39 @@ import (
 	"github.com/zmeel/shellhatch/internal/passkey"
 	"github.com/zmeel/shellhatch/internal/session"
 	"github.com/zmeel/shellhatch/internal/setupcode"
+	"github.com/zmeel/shellhatch/internal/sshlogin"
+	"github.com/zmeel/shellhatch/internal/sshlogin/sshtest"
+	"github.com/zmeel/shellhatch/internal/terminal"
 )
 
-const testOrigin = "https://shell.example.com"
+const (
+	testOrigin   = "https://shell.example.com"
+	maxTerminals = 3
+)
+
+// safeBuffer can be written by the server while a test reads it.
+type safeBuffer struct {
+	mutex   sync.Mutex
+	content strings.Builder
+}
+
+func (b *safeBuffer) Write(data []byte) (int, error) {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	return b.content.Write(data)
+}
+
+func (b *safeBuffer) String() string {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	return b.content.String()
+}
 
 type fixture struct {
 	*Server
-	team   *accesstest.Team
-	log    *bytes.Buffer
-	closed int
+	team     *accesstest.Team
+	log      *safeBuffer
+	shellBox *sshtest.Server
 }
 
 func testFrontend() fstest.MapFS {
@@ -39,15 +65,17 @@ func testFrontend() fstest.MapFS {
 
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
-	created := &fixture{team: accesstest.NewTeam(t), log: &bytes.Buffer{}}
+	created := &fixture{team: accesstest.NewTeam(t), log: &safeBuffer{}, shellBox: sshtest.Start(t)}
+	log := audit.New(created.log)
+	login := sshlogin.New(sshlogin.Target{Address: created.shellBox.Address, HostKey: created.shellBox.HostKey})
 	limits := session.Limits{Idle: 30 * time.Minute, Absolute: 12 * time.Hour, Lease: 3 * time.Minute}
 	created.Server = New(Dependencies{
-		Origin: testOrigin, Host: "shell.example.com",
+		Origin: testOrigin, Host: "shell.example.com", Log: log, Frontend: testFrontend(),
 		Access:   access.NewVerifier(accesstest.Settings, created.team),
-		Sessions: session.NewManager(limits), Log: audit.New(created.log), Frontend: testFrontend(),
-		Passkeys: testPasskeys(t), Codes: setupcode.New(),
-		CloseTerminals: func() { created.closed++ },
+		Sessions: session.NewManager(limits), Passkeys: testPasskeys(t), Codes: setupcode.New(),
+		Terminals: terminal.NewManager(login.Opener(log), maxTerminals, time.Minute),
 	})
+	t.Cleanup(created.endEverything)
 	return created
 }
 
@@ -108,6 +136,13 @@ func expectStatus(t *testing.T, what string, response *httptest.ResponseRecorder
 	t.Helper()
 	if response.Code != want {
 		t.Errorf("%s: status %d, want %d (%s)", what, response.Code, want, response.Body)
+	}
+}
+
+func expectError(t *testing.T, what string, got, want error) {
+	t.Helper()
+	if !errors.Is(got, want) {
+		t.Errorf("%s: error = %v, want %v", what, got, want)
 	}
 }
 

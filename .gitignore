@@ -2,3 +2,5 @@
 node_modules/
 /web/dist/
 .env
+/internal/assets/dist/*
+!/internal/assets/dist/.gitkeep

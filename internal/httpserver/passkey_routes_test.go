@@ -11,6 +11,7 @@ import (
 
 	"github.com/zmeel/shellhatch/internal/access/accesstest"
 	"github.com/zmeel/shellhatch/internal/passkey/passkeytest"
+	"github.com/zmeel/shellhatch/internal/terminal"
 )
 
 // browser keeps cookies between requests, like a real one.
@@ -121,16 +122,17 @@ func TestRecoveryEndsSessions(t *testing.T) {
 	server := newFixture(t)
 	thief, me := server.newBrowser(), server.newBrowser()
 	oldKey := thief.setUp(t)
-	closedBefore := server.closed
+	opened, err := server.Terminals.Open(accesstest.Subject, "client", validSize(80, 24))
+	if err != nil {
+		t.Fatal(err)
+	}
 	expectStatus(t, "redeem", me.redeem(t, server.Codes.Issue()), http.StatusNoContent)
 	newKey := me.create(t)
 	thief.expectSignedIn(t, "before verification", true)
 	expectStatus(t, "verify", me.signIn(t, "setup/verify", newKey), http.StatusOK)
 	thief.expectSignedIn(t, "after verification", false)
 	me.expectSignedIn(t, "new passkey", true)
-	if server.closed != closedBefore+1 {
-		t.Error("the terminals were not closed")
-	}
+	expectError(t, "terminal of the thief", opened.Ended(), terminal.ErrClosed)
 	expectStatus(t, "old passkey", thief.signIn(t, "login", oldKey), http.StatusForbidden)
 }
 

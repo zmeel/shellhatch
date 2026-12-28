@@ -54,6 +54,14 @@ func Load(lookup func(string) string) (Config, error) {
 	return loaded, errors.Join(reader.problems...)
 }
 
+// AdminSocket is separate, because the commands need no other settings.
+func AdminSocket(lookup func(string) string) string {
+	if path := lookup("SHELLHATCH_ADMIN_SOCKET"); path != "" {
+		return path
+	}
+	return "/run/shellhatch/admin.sock"
+}
+
 type reader struct {
 	lookup   func(string) string
 	problems []error
@@ -66,7 +74,7 @@ func (r *reader) loadOptional(loaded *Config) {
 	loaded.MaxTerminals = r.count("SHELLHATCH_MAX_TERMINALS", 8)
 	loaded.ListenAddress = r.optional("SHELLHATCH_LISTEN_ADDRESS", ":8080")
 	loaded.DataDirectory = r.optional("SHELLHATCH_DATA_DIRECTORY", "/data")
-	loaded.AdminSocket = r.optional("SHELLHATCH_ADMIN_SOCKET", "/run/shellhatch/admin.sock")
+	loaded.AdminSocket = AdminSocket(r.lookup)
 }
 
 func (r *reader) reject(name, problem string) {

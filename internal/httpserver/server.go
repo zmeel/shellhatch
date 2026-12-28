@@ -14,6 +14,7 @@ import (
 	"github.com/zmeel/shellhatch/internal/ratelimit"
 	"github.com/zmeel/shellhatch/internal/session"
 	"github.com/zmeel/shellhatch/internal/setupcode"
+	"github.com/zmeel/shellhatch/internal/terminal"
 )
 
 const (
@@ -40,8 +41,8 @@ type Dependencies struct {
 	Codes    *setupcode.Codes
 	Log      *audit.Log
 	Frontend fs.FS
-	// CloseTerminals closes everything that is open in the shell box.
-	CloseTerminals func()
+	// Terminals is everything that is open in the shell box.
+	Terminals *terminal.Manager
 }
 
 // Server handles all web requests.
@@ -71,6 +72,7 @@ func New(dependencies Dependencies) *Server {
 	server.addSessionRoutes()
 	server.addPasskeyRoutes()
 	server.addSetupRoutes()
+	server.addTerminalRoutes()
 	return server
 }
 

@@ -39,5 +39,5 @@ func (s *Server) logout(response http.ResponseWriter, request *http.Request) {
 // endEverything leaves no session, WebSocket or terminal behind.
 func (s *Server) endEverything() {
 	s.Sessions.EndAll()
-	s.CloseTerminals()
+	s.Terminals.CloseAll()
 }
