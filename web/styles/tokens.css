@@ -1,0 +1,102 @@
+/* The only place where colours, blur, radius, shadows and motion are defined.
+   web/test/contrast.test.ts reads this file and checks WCAG 2.2 AA contrast,
+   assuming the worst possible background behind the glass. */
+
+:root {
+  color-scheme: light dark;
+
+  /* Text */
+  --ink: light-dark(#0c1c24, #f3f8fa);
+  --ink-muted: light-dark(#263a45, #d0dce2);
+  --ink-danger: light-dark(#74120b, #ffc5bb);
+
+  /* Main action */
+  --accent: light-dark(#0b5563, #8ce5dc);
+  --accent-ink: light-dark(#ffffff, #06282d);
+  --focus: light-dark(#0b4a57, #a5f0e8);
+
+  /* Glass */
+  --glass-fill: light-dark(rgb(255 255 255 / 0.66), rgb(13 25 32 / 0.72));
+  --glass-raised: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.09));
+  --glass-edge: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.3));
+  --glass-shade: light-dark(rgb(12 50 65 / 0.14), rgb(0 0 0 / 0.5));
+  --glass-filter: blur(18px) saturate(1.7);
+
+  /* Replaces glass when it is off, and wherever something covers the terminal */
+  --solid-fill: light-dark(#f2f8fa, #13242d);
+  --solid-raised: light-dark(#ffffff, #203640);
+  --solid-edge: light-dark(#5d7682, #7f99a5);
+
+  /* Backdrop */
+  --backdrop: light-dark(#d8ebf0, #081820);
+  --backdrop-rim: light-dark(#ffffff, #8fa6b0);
+  --backdrop-sun: light-dark(#ffcf70, #a8602a);
+  --backdrop-coral: light-dark(#ff9c80, #a83f3a);
+  --backdrop-sea: light-dark(#53c9c8, #0f7f86);
+  --backdrop-deep: light-dark(#4d9be0, #1f5c9c);
+
+  /* Terminal. Always opaque. */
+  --terminal: light-dark(#fbfdfd, #0b1418);
+  --terminal-ink: light-dark(#14242b, #dbe6ea);
+  --terminal-red: light-dark(#a8201a, #ff8f85);
+  --terminal-green: light-dark(#1d6b35, #86dc9b);
+  --terminal-yellow: light-dark(#7a5200, #f0cb6e);
+  --terminal-blue: light-dark(#1a559e, #8fc1ff);
+  --terminal-cyan: light-dark(#0b6470, #7fdce2);
+  --terminal-dim: light-dark(#4d626c, #97a9b1);
+
+  /* Shape and depth */
+  --radius-card: 32px;
+  --radius-panel: 22px;
+  --radius-control: 14px;
+  --shadow-float: 0 18px 50px -12px var(--glass-shade), 0 2px 8px var(--glass-shade);
+  --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 6px 16px -6px var(--glass-shade);
+  --shadow-edge: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px
+    color-mix(in srgb, var(--glass-edge) 45%, transparent);
+
+  /* Type */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-terminal: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --terminal-size: 14px;
+
+  /* Motion */
+  --move: 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-glass="off"] {
+  --glass-fill: var(--solid-fill);
+  --glass-raised: var(--solid-raised);
+  --glass-edge: var(--solid-edge);
+  --glass-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root {
+    --glass-fill: var(--solid-fill);
+    --glass-raised: var(--solid-raised);
+    --glass-edge: var(--solid-edge);
+    --glass-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --ink-muted: var(--ink);
+    --glass-edge: var(--ink);
+    --solid-edge: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --move: 0ms;
+  }
+}

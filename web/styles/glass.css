@@ -1,0 +1,128 @@
+/* Shared building blocks: surfaces, buttons, fields and the backdrop. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--backdrop);
+  font: 16px/1.5 var(--font);
+}
+
+h1,
+h2,
+p,
+ol {
+  margin: 0;
+}
+
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glass {
+  background: var(--glass-fill);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-edge), var(--shadow-float);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+
+/* For anything that covers the terminal. Without blur, new terminal output
+   never forces this layer to redraw. */
+.solid {
+  background: var(--solid-fill);
+  border: 1px solid var(--solid-edge);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  background: var(--glass-raised);
+  box-shadow: var(--shadow-edge);
+  font: inherit;
+  font-weight: 560;
+  cursor: pointer;
+  transition: transform var(--move);
+}
+
+.button:hover {
+  transform: translateY(-1px);
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+.button-main {
+  color: var(--accent-ink);
+  background: var(--accent);
+  box-shadow: var(--shadow-button);
+}
+
+.button-icon {
+  width: 44px;
+  padding: 0;
+}
+
+.solid .button:not(.button-main) {
+  background: var(--solid-raised);
+  border-color: var(--solid-edge);
+  box-shadow: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.field {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--ink-muted);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  background: var(--solid-fill);
+  font: inherit;
+}
+
+.link {
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+@media (forced-colors: active) {
+  .glass,
+  .button {
+    border: 1px solid ButtonBorder;
+  }
+}

@@ -6,7 +6,8 @@ Status: **approved on 2026-12-28.** Based on the
 There are two approval moments:
 
 - **Gate A (passed):** the threat model and this plan.
-- **Gate B (after step 2):** the static mockup. No real interface before this.
+- **Gate B (now):** the static mockup, built with `make mockup`. No real interface
+  before this.
 
 ## 1. Decisions
 
@@ -46,10 +47,13 @@ These follow from the research and are not obvious from the requirements.
    both Bitwarden and "use a phone" with a QR code. When the Bitwarden extension
    answers first, choose its option to use another device.
 5. **Ctrl+V uses the browser's own paste event**, so there is no clipboard
-   permission prompt.
+   permission prompt. The Paste key on phones has no such event, so there the
+   browser may ask for permission.
 6. **Glass and terminal never overlap.** The bars float beside the text area. A
    dialog or menu that must cover the terminal turns opaque, so output never
    forces the blur to redraw.
+   The same goes for real light refraction: only the login card uses it, and only
+   in browsers that support it.
 7. **xterm.js needs a small adapter for the strict CSP** (F-6), about 20 lines,
    covered by V-16. If it ever breaks, colours fail, not security.
 8. **The 20-line limit counts every line** between the start and end of a
@@ -111,6 +115,8 @@ over the network.
 
 ## 4. Steps
 
+Progress: step 1 is done. Step 2 is waiting at **Gate B**.
+
 Each step ends with working, tested code, passing linters, and an updated threat
 model where the design changed. "Done when" is the check for that step.
 
@@ -164,5 +170,5 @@ you reinstalled DSM, update `SHELLHATCH_SSH_HOST_KEY`. Otherwise, do not continu
 | Does Bitwarden really ask who you are when the vault is unlocked? (F-9) | Step 11. Until then we assume it may not. |
 | Do memory and process limits work on your NAS? (F-10) | Step 11 |
 | Does QR sign-in work with your phone and Bitwarden? (F-12) | Step 11, sooner if you can try it |
-| Does the CSP adapter work in Firefox and Safari's engine? (F-6) | Step 10; a quick check in step 2 |
+| Does the CSP adapter work in Firefox and Safari's engine? (F-6) | Step 10. Only Chromium was available in step 2. |
 | Does the DSM firewall allow the container to reach SSH? | Step 11 |

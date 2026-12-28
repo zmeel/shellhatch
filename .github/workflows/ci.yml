@@ -59,10 +59,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install Node.js from the pinned Node image version
+      - name: Install Node.js, checked against its published hash
         run: |
-          curl -fsSLo node.tar.xz https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz
-          echo "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17  node.tar.xz" | sha256sum -c -
-          tar -xJf node.tar.xz -C /usr/local --strip-components=1
-          rm node.tar.xz
+          curl -fsSLo node.tar.gz https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz
+          echo "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937  node.tar.gz" | sha256sum -c -
+          tar -xzf node.tar.gz -C /usr/local --strip-components=1
+          rm node.tar.gz
       - run: make install limits
