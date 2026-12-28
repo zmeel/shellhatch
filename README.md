@@ -269,6 +269,10 @@ sudo docker image prune
 
 ### Updating from ShellHatch itself
 
+Updating over SSH from your own network is safer. From here, you type the `sudo`
+password of your NAS in the shell box, where a hostile program could read it (R-14 in
+the [threat model](docs/THREAT_MODEL.md)).
+
 You can also log in to the NAS from the shell box and update there. Build first, as
 above. The restart then closes your own terminal, and a normal `up` would stop halfway
 and leave ShellHatch off. This command continues on the NAS without you. Run it in the
