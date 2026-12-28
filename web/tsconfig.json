@@ -17,5 +17,5 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["src", "test", "mockup", "scripts", "eslint.config.js"]
+  "include": ["src", "test", "browser", "mockup", "scripts", "eslint.config.js"]
 }

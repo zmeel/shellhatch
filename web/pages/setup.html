@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- include: head.html -->
+    <title>Set up passkey – ShellHatch</title>
+    <link rel="stylesheet" href="/assets/public/login.css" />
+    <script type="module" src="/assets/public/setup.js"></script>
+  </head>
+  <body>
+    <!-- include: icons.html -->
+    <!-- include: lens.html -->
+    <!-- include: backdrop.html -->
+    <main class="login">
+      <section class="login-card glass" aria-labelledby="title">
+        <h1 class="brand" id="title">
+          <svg class="icon" aria-hidden="true"><use href="#i-logo" /></svg> ShellHatch
+        </h1>
+        <form class="login-form" id="create-form">
+          <h2>Set up your passkey</h2>
+          <p class="muted" id="setup-help">
+            Get a setup code on your NAS. It works once, for 15 minutes.
+            <code class="command">sudo docker exec shellhatch shellhatch setup-code</code>
+          </p>
+          <label for="setup-code">Setup code</label>
+          <input
+            class="field setup-code"
+            id="setup-code"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            required
+            aria-describedby="setup-help setup-keep"
+          />
+          <button type="submit" class="button button-main" id="create">
+            <svg class="icon" aria-hidden="true"><use href="#i-key" /></svg>
+            Create passkey
+          </button>
+          <p class="muted" id="setup-keep">
+            Your current passkey keeps working until the new one has signed in.
+          </p>
+        </form>
+        <form class="login-form" id="verify-form" hidden>
+          <h2 id="verify-title" tabindex="-1">Now sign in with it once</h2>
+          <p class="muted">
+            This proves that the new passkey was saved. An older passkey then stops working, and
+            everyone who used it is signed out.
+          </p>
+          <button type="submit" class="button button-main" id="verify">
+            <svg class="icon" aria-hidden="true"><use href="#i-key" /></svg>
+            Sign in with new passkey
+          </button>
+        </form>
+        <!-- include: message.html -->
+        <!-- include: steps.html -->
+      </section>
+    </main>
+  </body>
+</html>

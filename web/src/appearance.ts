@@ -35,3 +35,22 @@ export function applyAppearance(root: HTMLElement, appearance: Appearance): void
   }
   root.dataset["glass"] = appearance.glass ? "on" : "off";
 }
+
+const storageKey = "shellhatch-appearance";
+
+/** Some privacy settings block storage. The page then simply uses the default. */
+export function loadAppearance(): Appearance {
+  try {
+    return parseAppearance(localStorage.getItem(storageKey));
+  } catch {
+    return defaultAppearance;
+  }
+}
+
+export function saveAppearance(appearance: Appearance): void {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(appearance));
+  } catch {
+    return;
+  }
+}

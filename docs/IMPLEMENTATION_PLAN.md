@@ -122,7 +122,7 @@ Every request passes these checks, in this order:
 | | `golang.org/x/crypto` | SSH |
 | | `coder/websocket` | WebSocket, no dependencies of its own |
 | Browser | `@xterm/xterm`, `@xterm/addon-fit` | Terminal, no dependencies of their own |
-| Build and test only | TypeScript, esbuild, ESLint, typescript-eslint, Playwright, golangci-lint, govulncheck | Unit tests use the test runners built into Go and Node |
+| Build and test only | TypeScript, esbuild, ESLint, typescript-eslint, playwright-core, axe-core, golangci-lint, govulncheck | Unit tests use the test runners built into Go and Node. The browser tests need a real browser, and axe-core finds accessibility mistakes that are easy to overlook. |
 
 The four Go libraries bring in 12 more modules, mostly through go-webauthn.
 TypeScript stays on 6.0 for now, because typescript-eslint does not support 7 yet.
@@ -154,8 +154,8 @@ base image, usually within a few weeks.
 
 ## 4. Steps
 
-Progress: steps 1 to 7 are done. Step 8 follows after 9 and 10, because the image
-needs the finished interface.
+Progress: steps 1 to 7, 9 and 10 are done. Step 8 comes last, because the image needs
+the finished interface.
 
 Each step ends with working, tested code, passing linters, and an updated threat
 model where the design changed. "Done when" is the check for that step.

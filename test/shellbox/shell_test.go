@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/zmeel/shellhatch/test/box"
 )
 
 const (
@@ -30,8 +32,8 @@ func expectFailure(t *testing.T, terminal *shell, command string) {
 // V-28: a normal, complete terminal for the right user.
 func TestShellBasics(t *testing.T) {
 	t.Parallel()
-	terminal := shared.shell(t)
-	expectOutput(t, terminal, "whoami", username)
+	terminal := openShell(t)
+	expectOutput(t, terminal, "whoami", box.Username)
 	expectOutput(t, terminal, "echo $SHELL $TERM $LANG", "/bin/bash xterm-256color C.UTF-8")
 	expectOutput(t, terminal, "stty size", "30 100")
 	if err := terminal.Resize(120, 40); err != nil {
@@ -47,7 +49,7 @@ func TestShellBasics(t *testing.T) {
 // V-28: Ctrl+C stops a program, Ctrl+Z pauses it.
 func TestJobControl(t *testing.T) {
 	t.Parallel()
-	terminal := shared.shell(t)
+	terminal := openShell(t)
 	terminal.send(t, "sleep 60\r")
 	time.Sleep(200 * time.Millisecond)
 	terminal.send(t, "\x03")
@@ -63,11 +65,11 @@ func TestJobControl(t *testing.T) {
 
 func TestTabCompletion(t *testing.T) {
 	t.Parallel()
-	terminal := shared.shell(t)
+	terminal := openShell(t)
 	terminal.send(t, "whoa\t")
 	terminal.expect(t, "whoami")
 	terminal.send(t, "\r")
-	terminal.expect(t, username+"\r\n")
+	terminal.expect(t, box.Username+"\r\n")
 	terminal.send(t, "git sta\t\t")
 	terminal.expect(t, "status")
 }
@@ -75,7 +77,7 @@ func TestTabCompletion(t *testing.T) {
 // V-18: pasted lines wait for Enter, and then run in order.
 func TestMultiLinePaste(t *testing.T) {
 	t.Parallel()
-	terminal := shared.shell(t)
+	terminal := openShell(t)
 	terminal.send(t, "\r")
 	terminal.expect(t, "\x1b[?2004h")
 	terminal.send(t, pasteStart+"echo one$((1))\necho two$((2))"+pasteEnd)
@@ -95,7 +97,7 @@ func TestMultiLinePaste(t *testing.T) {
 
 func TestTmux(t *testing.T) {
 	t.Parallel()
-	terminal := shared.shell(t)
+	terminal := openShell(t)
 	terminal.send(t, "tmux new -s test\r")
 	terminal.expect(t, "[test]")
 	terminal.send(t, "exit\r")
@@ -105,7 +107,7 @@ func TestTmux(t *testing.T) {
 // V-26: the shell can change nothing that guards its own login.
 func TestLoginDataIsProtected(t *testing.T) {
 	t.Parallel()
-	terminal := shared.shell(t)
+	terminal := openShell(t)
 	for _, path := range []string{
 		"/login/shadow", "/login/passwd", "/login/host_key", "/etc/shellbox/sshd_config", "/usr/local/bin/start-shell-box",
 	} {
@@ -121,7 +123,7 @@ func TestLoginDataIsProtected(t *testing.T) {
 // V-14: the processes have no rights beyond those of a normal user.
 func TestNoPrivileges(t *testing.T) {
 	t.Parallel()
-	terminal := shared.shell(t)
+	terminal := openShell(t)
 	expectOutput(t, terminal, "id -u", "1000")
 	expectOutput(t, terminal, "grep -E '^Cap(Prm|Eff|Bnd|Amb)' /proc/self/status | tr -d '0\\t\\r\\n' | tr -s ':'", "CapPrm:CapEff:CapBnd:CapAmb:")
 	expectOutput(t, terminal, "grep NoNewPrivs /proc/self/status | tr -dc 0-9", "1")
@@ -131,6 +133,6 @@ func TestNoPrivileges(t *testing.T) {
 // V-27: nothing in a new shell box opens another server.
 func TestNoKeysIncluded(t *testing.T) {
 	t.Parallel()
-	terminal := shared.shell(t)
+	terminal := openShell(t)
 	expectOutput(t, terminal, "grep -rl 'PRIVATE KEY' ~ /etc/ssh /etc/shellbox 2>/dev/null", "")
 }

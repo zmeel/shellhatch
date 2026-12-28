@@ -16,17 +16,29 @@ func (s *Server) addSessionRoutes() {
 // After the detour through Cloudflare, the browser does not send the strict
 // cookie with the page itself, but it does with this request.
 func (s *Server) reportSession(response http.ResponseWriter, request *http.Request) {
-	if _, exists := s.findSession(request); !exists {
+	found, exists := s.findSession(request)
+	if !exists {
 		writeError(response, http.StatusUnauthorized, "signed_out", "You are signed out.")
 		return
 	}
-	response.WriteHeader(http.StatusNoContent)
+	writeJSON(response, http.StatusOK, found.Status())
 }
 
-// acceptHeartbeat has nothing to do: requireSession already noted that the
-// request came through Cloudflare.
-func (s *Server) acceptHeartbeat(response http.ResponseWriter, _ *http.Request) {
-	response.WriteHeader(http.StatusNoContent)
+// acceptHeartbeat hears from the page whether the user did something. Traffic on
+// the WebSocket proves nothing: xterm.js answers questions of programs by itself.
+// That the request came through Cloudflare was noted by requireSession.
+func (s *Server) acceptHeartbeat(response http.ResponseWriter, request *http.Request) {
+	var body struct {
+		Active bool `json:"active"`
+	}
+	if !readJSON(response, request, &body) {
+		return
+	}
+	current := callerOf(request).session
+	if body.Active {
+		current.RecordInput()
+	}
+	writeJSON(response, http.StatusOK, current.Status())
 }
 
 func (s *Server) logout(response http.ResponseWriter, request *http.Request) {

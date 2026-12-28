@@ -1,0 +1,18 @@
+/* What every real page needs around the shared building blocks. */
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  position: relative;
+}
+
+.definitions {
+  position: absolute;
+}
+
+.backdrop {
+  position: fixed;
+}

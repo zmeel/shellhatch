@@ -5,11 +5,13 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/zmeel/shellhatch/internal/admin"
+	"github.com/zmeel/shellhatch/internal/app"
 	"github.com/zmeel/shellhatch/internal/assets"
 	"github.com/zmeel/shellhatch/internal/config"
 )
@@ -55,7 +57,7 @@ func startServer(ctx context.Context, environment func(string) string, output io
 	if err != nil {
 		return err
 	}
-	return serve(ctx, settings, frontend, output)
+	return app.Serve(ctx, settings, app.Outside{Frontend: frontend, Log: output, AccessKeys: http.DefaultTransport})
 }
 
 func printSetupCode(ctx context.Context, environment func(string) string, output io.Writer) error {

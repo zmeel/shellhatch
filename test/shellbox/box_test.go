@@ -1,17 +1,14 @@
 //go:build containers
 
 // Package shellbox tests the real shell box image, through the same login code
-// that ShellHatch uses. Build the image first, with 'make images'.
+// that ShellHatch uses.
 package shellbox
 
 import (
-	"bytes"
-	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -19,114 +16,23 @@ import (
 	"golang.org/x/crypto/ssh"
 
 	"github.com/zmeel/shellhatch/internal/sshlogin"
+	"github.com/zmeel/shellhatch/test/box"
 )
 
-const (
-	address  = "10.213.77.2"
-	username = "tester"
-	password = "a long enough password"
-)
-
-// environment fills in compose.yml with values that do not clash with a real
-// installation on the same machine.
-var environment = []string{
-	"COMPOSE_PROJECT_NAME=shellhatch-test",
-	"SHELLHATCH_IMAGE=shellhatch:test", "SHELLBOX_IMAGE=shellhatch-shellbox:test",
-	"SHELLBOX_ADDRESS=" + address, "SHELLBOX_SUBNET=10.213.77.0/28",
-}
-
-// box is the shell box from compose.yml.
-type box struct {
-	hostKey ssh.PublicKey
-}
-
-var shared box
+var shared box.Box
 
 func TestMain(m *testing.M) {
 	code := 1
-	if err := shared.create(); err != nil {
+	if err := shared.Create(); err != nil {
 		fmt.Fprintln(os.Stderr, "start the shell box:", err)
 	} else {
 		code = m.Run()
 	}
-	if err := shared.remove(); err != nil {
+	if err := shared.Remove(); err != nil {
 		fmt.Fprintln(os.Stderr, "clean up:", err)
 		code = 1
 	}
 	os.Exit(code)
-}
-
-// run executes a Docker command next to compose.yml.
-func run(command *exec.Cmd, input string) (string, error) {
-	command.Dir = "../.."
-	command.Env = append(os.Environ(), environment...)
-	command.Stdin = strings.NewReader(input)
-	var output, problems bytes.Buffer
-	command.Stdout, command.Stderr = &output, &problems
-	if err := command.Run(); err != nil {
-		return "", fmt.Errorf("%v: %w: %s", command.Args, err, problems.String())
-	}
-	return strings.TrimSpace(output.String()), nil
-}
-
-func (b *box) create() error {
-	if err := b.setUp(username, password); err != nil {
-		return err
-	}
-	return b.restart()
-}
-
-func (b *box) setUp(name, secret string) error {
-	command := exec.CommandContext(context.Background(), "docker", "compose", "run", "--rm", "-T", "setup-login")
-	line, err := run(command, name+"\n"+secret+"\n"+secret+"\n")
-	if err != nil {
-		return err
-	}
-	key, _, _, _, err := ssh.ParseAuthorizedKey([]byte(strings.TrimPrefix(line, "SHELLHATCH_SSH_HOST_KEY=")))
-	if err != nil {
-		return fmt.Errorf("setup-login printed %q: %w", line, err)
-	}
-	b.hostKey = key
-	return nil
-}
-
-// restart makes a new container, as an update does.
-func (b *box) restart() error {
-	command := exec.CommandContext(context.Background(),
-		"docker", "compose", "up", "--detach", "--force-recreate", "--no-deps", "shellbox")
-	if _, err := run(command, ""); err != nil {
-		return err
-	}
-	return b.waitUntilReady()
-}
-
-func (b *box) waitUntilReady() error {
-	for range 50 {
-		logs, err := b.logs(context.Background())
-		if err != nil {
-			return err
-		}
-		if strings.Contains(logs, "Server listening on "+address) {
-			return nil
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
-	return errors.New("the shell box did not start listening")
-}
-
-func (b *box) logs(ctx context.Context) (string, error) {
-	return run(exec.CommandContext(ctx, "docker", "compose", "logs", "shellbox"), "")
-}
-
-func (b *box) remove() error {
-	command := exec.CommandContext(context.Background(), "docker", "compose",
-		"--profile", "setup", "down", "--volumes", "--timeout", "2")
-	_, err := run(command, "")
-	return err
-}
-
-func (b *box) login() *sshlogin.Login {
-	return sshlogin.New(sshlogin.Target{Address: address + ":2222", HostKey: b.hostKey})
 }
 
 // screen collects output, and answers the login questions.
@@ -146,10 +52,10 @@ func (s *screen) Write(output []byte) (int, error) {
 func (s *screen) ShellLoginSucceeded(string) {}
 func (s *screen) ShellLoginFailed(string)    {}
 
-func (b *box) open(t *testing.T, login *sshlogin.Login, secret string) (*ssh.Client, string, error) {
+func open(t *testing.T, login *sshlogin.Login, secret string) (*ssh.Client, string, error) {
 	t.Helper()
 	display := &screen{typed: make(chan []byte, 10), answers: map[string]string{
-		"Username: ": username, "Password: ": secret,
+		"Username: ": box.Username, "Password: ": secret,
 	}}
 	client, err := login.Open(t.Context(), display.typed, display, display)
 	return client, display.shown.String(), err
@@ -162,9 +68,9 @@ type shell struct {
 	seen   string
 }
 
-func (b *box) shell(t *testing.T) *shell {
+func openShell(t *testing.T) *shell {
 	t.Helper()
-	client, _, err := b.open(t, b.login(), password)
+	client, _, err := open(t, shared.Login(), box.Password)
 	if err != nil {
 		t.Fatal(err)
 	}

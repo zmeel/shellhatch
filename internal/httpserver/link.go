@@ -222,10 +222,6 @@ func (l *link) obey(shown *terminal.Terminal, message pageMessage) error {
 		return shown.Resize(validSize(message.Columns, message.Rows))
 	case "key-stored":
 		shown.ConfirmKey()
-	case "active":
-		// Keystrokes cannot count as activity, because xterm.js also answers
-		// questions of programs by itself.
-		l.caller.session.RecordInput()
 	case "close":
 		shown.Close()
 	default:

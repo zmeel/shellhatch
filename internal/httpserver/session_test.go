@@ -56,12 +56,12 @@ func TestTerminalPageNonce(t *testing.T) {
 func TestSignedInPagesAndAssets(t *testing.T) {
 	server := newFixture(t)
 	signedIn := server.withSession(accesstest.Subject)
-	expectStatus(t, "session check", server.send(t, "GET", "/api/session", signedIn), http.StatusNoContent)
+	expectStatus(t, "session check", server.send(t, "GET", "/api/session", signedIn), http.StatusOK)
 	expectStatus(t, "session check without session", server.send(t, "GET", "/api/session"), http.StatusUnauthorized)
 	expectStatus(t, "app script", server.send(t, "GET", "/assets/app/terminal.js", signedIn), http.StatusOK)
 	expectStatus(t, "private file on public route",
 		server.send(t, "GET", "/assets/public/..%2Fapp%2Fterminal.js"), http.StatusNotFound)
-	expectStatus(t, "heartbeat", server.send(t, "POST", "/api/heartbeat", signedIn), http.StatusNoContent)
+	expectStatus(t, "heartbeat", server.send(t, "POST", "/api/heartbeat", signedIn), http.StatusOK)
 }
 
 // V-06: the cookie has every protection a browser offers.
@@ -108,7 +108,7 @@ func TestAttemptsAreLimited(t *testing.T) {
 		t.Error("the client is not told how long to wait")
 	}
 	elsewhere := server.send(t, "POST", "/api/heartbeat", signedIn, withHeader("Cf-Connecting-Ip", "198.51.100.9"))
-	expectStatus(t, "from another address", elsewhere, http.StatusNoContent)
+	expectStatus(t, "from another address", elsewhere, http.StatusOK)
 }
 
 // V-20: refused requests leave a trace, without the token.

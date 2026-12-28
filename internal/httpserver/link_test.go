@@ -2,6 +2,8 @@ package httpserver
 
 import (
 	"errors"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -29,6 +31,25 @@ func expectExpiry(t *testing.T, what string, tested *link, want error, wantAfter
 	if passed := time.Since(started); !errors.Is(err, want) || passed != wantAfter {
 		t.Errorf("%s: ended after %v with %v, want %v with %v", what, passed, err, wantAfter, want)
 	}
+}
+
+// V-06: only a heartbeat that reports activity extends the session.
+func TestHeartbeatReportsActivity(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		tested, sessions := linkFor(session.Limits{Idle: time.Hour, Absolute: 24 * time.Hour, Lease: time.Hour}, time.Hour)
+		defer sessions.EndAll()
+		server := &Server{}
+		for body, want := range map[string]int{`{"active":false}`: 1800, `{"active":true}`: 3600} {
+			tested.caller.session.RecordInput()
+			time.Sleep(30 * time.Minute)
+			request := httptest.NewRequestWithContext(t.Context(), "POST", "/api/heartbeat", strings.NewReader(body))
+			response := httptest.NewRecorder()
+			server.acceptHeartbeat(response, request.WithContext(withCaller(request.Context(), tested.caller)))
+			if status := decode[session.Status](t, response); status.RemainingSeconds != want {
+				t.Errorf("%s: %d seconds left, want %d", body, status.RemainingSeconds, want)
+			}
+		}
+	})
 }
 
 // V-07: the WebSocket ends with whichever login step expires first.

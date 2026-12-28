@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"net"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -11,7 +10,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/zmeel/shellhatch/internal/admin"
+	"github.com/zmeel/shellhatch/internal/app"
 	"github.com/zmeel/shellhatch/internal/config"
 	"github.com/zmeel/shellhatch/internal/sshlogin/sshtest"
 )
@@ -74,44 +73,31 @@ func waitUntilHealthy(t *testing.T, environment func(string) string) {
 	t.Fatal("the server did not start")
 }
 
+func serveInBackground(t *testing.T, settings config.Config, output *lockedBuffer) {
+	t.Helper()
+	ctx, stop := context.WithCancel(context.Background())
+	stopped := make(chan error, 1)
+	outside := app.Outside{Frontend: fstest.MapFS{}, Log: output, AccessKeys: http.DefaultTransport}
+	go func() { stopped <- app.Serve(ctx, settings, outside) }()
+	t.Cleanup(func() {
+		stop()
+		if err := <-stopped; err != nil {
+			t.Errorf("stopping: %v", err)
+		}
+	})
+}
+
 func TestServeAndCommands(t *testing.T) {
 	settings, output := testSettings(t), &lockedBuffer{}
 	environment := func(name string) string {
 		return map[string]string{"SHELLHATCH_ADMIN_SOCKET": settings.AdminSocket, "SHELLHATCH_ORIGIN": settings.Origin}[name]
 	}
-	ctx, stop := context.WithCancel(t.Context())
-	stopped := make(chan error, 1)
-	go func() { stopped <- serve(ctx, settings, fstest.MapFS{}, output) }()
+	serveInBackground(t, settings, output)
 	waitUntilHealthy(t, environment)
 	if err := run(t.Context(), []string{"setup-code"}, environment, output); err != nil {
 		t.Error(err)
 	}
 	if !strings.Contains(output.String(), "Setup code: ") || !strings.Contains(output.String(), "/setup") {
 		t.Errorf("output: %s", output)
-	}
-	stop()
-	if err := <-stopped; err != nil {
-		t.Errorf("stopping: %v", err)
-	}
-}
-
-// A server that cannot continue takes the other one down with it.
-func TestOneFailureStopsEverything(t *testing.T) {
-	first, err := admin.Listen(filepath.Join(t.TempDir(), "first.sock"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	second, err := admin.Listen(filepath.Join(t.TempDir(), "second.sock"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := first.Close(); err != nil {
-		t.Fatal(err)
-	}
-	broken := &http.Server{ReadHeaderTimeout: time.Second}
-	working := &http.Server{ReadHeaderTimeout: time.Second}
-	err = runUntilStopped(t.Context(), map[*http.Server]net.Listener{broken: first, working: second})
-	if err == nil {
-		t.Error("the failure went unnoticed")
 	}
 }

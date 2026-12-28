@@ -1,0 +1,202 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import type { Page } from "playwright-core";
+import {
+  clickText,
+  launchChromium,
+  logInToShellBox,
+  origin,
+  Profile,
+  run,
+  screenText,
+  setAccess,
+  setUpPasskey,
+  signIn,
+  username,
+  waitForText,
+} from "./support.ts";
+
+const browser = await launchChromium();
+const profile = await Profile.open(browser);
+const page = await profile.newPage();
+const prompt = `${username}@shellbox`;
+
+before(async () => {
+  await setUpPasskey(page);
+  await logInToShellBox(page);
+});
+after(async () => {
+  await browser.close();
+});
+
+async function copy(from: Page, text: string): Promise<void> {
+  await from.evaluate((copied) => navigator.clipboard.writeText(copied), text);
+}
+
+async function clearScreen(): Promise<void> {
+  await page.keyboard.press("Control+c");
+  await run(page, "clear", new RegExp(`^${prompt}[^\\n]*\\$ *\\n*$`));
+}
+
+// V-18
+test("Ctrl+C stops a program, or copies a selection", async () => {
+  await clearScreen();
+  await run(page, "echo copied; sleep 60", /^copied/m);
+  await clickText(page, "copied", 2);
+  await page.keyboard.press("Control+c");
+  await page.waitForFunction(async () => (await navigator.clipboard.readText()) === "copied");
+  assert.doesNotMatch(await screenText(page), /\^C/);
+  await page.keyboard.press("Control+c");
+  await waitForText(page, "^C");
+});
+
+// V-18
+test("a paste of several lines waits for Enter", async () => {
+  await clearScreen();
+  await copy(page, "echo one$((1+1))\r\necho three$((2+2))\n");
+  await page.keyboard.press("Control+v");
+  const pasted = await waitForText(page, "echo three$((2+2))");
+  assert.doesNotMatch(pasted, /one2|three4/);
+  await page.keyboard.press("Enter");
+  await waitForText(page, /^one2\nthree4$/m);
+});
+
+// V-18
+test("a poisoned clipboard cannot run a command", async () => {
+  await clearScreen();
+  await copy(page, "echo harmless\u001b[201~\necho hac$((1))ked\n");
+  await page.keyboard.press("Control+v");
+  await waitForText(page, "echo hac$((1))ked");
+  await page.waitForTimeout(300);
+  assert.doesNotMatch(await screenText(page), /hac1ked/);
+});
+
+// V-17
+test("programs cannot use the clipboard, and their titles are cleaned", async () => {
+  await clearScreen();
+  await copy(page, "untouched");
+  const hostile = String.raw`printf '\e]52;c;aGFja2Vk\a\e]0;<b>x</b>\u202e%0100d\a'; sleep 60`;
+  await page.keyboard.type(`${hostile}\n`);
+  await page.locator(".tab-active .tab-name").getByText(`<b>x</b>${"0".repeat(51)}…`).waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "untouched");
+  await page.keyboard.press("Control+c");
+});
+
+// V-17
+test("a link shows its real address first, and only web links open", async () => {
+  await clearScreen();
+  const link = (address: string, text: string): string =>
+    String.raw`printf '\e]8;;${address}\e\\${text}\e]8;;\e\\\n'`;
+  await run(page, link("https://evil.example/x", "https://bank.example"), /^https:\/\/bank/m);
+  await clickText(page, "https://bank.example");
+  await page.locator("#link-address", { hasText: "https://evil.example/x" }).waitFor();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await run(page, link("javascript:alert(1)", "script-link"), /^script-link/m);
+  await clickText(page, "script-link");
+  await run(page, link("https://bank.example@evil.example/", "fake-bank"), /^fake-bank/m);
+  await clickText(page, "fake-bank");
+  await page.getByText("This link was not opened").waitFor();
+  assert.equal(await page.locator("#link-dialog").isVisible(), false);
+});
+
+// V-17, V-24
+test("a refresh brings the terminal back without questions or replayed answers", async () => {
+  await clearScreen();
+  // Asks xterm.js three questions, and throws the answers away.
+  const questions = String.raw`marker=still-here; stty -echo; printf 'asked\e[c\e[6n\e]10;?\a'`;
+  await run(page, `${questions}; cat > /dev/null`, /^asked/m);
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Control+c");
+  await page.keyboard.type("stty echo\n");
+  await clearScreen();
+  await run(page, "echo ready", /^ready$/m);
+  await page.reload();
+  await waitForText(page, /^ready$/m);
+  await page.getByText("Connected to shell box").waitFor();
+  await run(page, "echo $marker", /^still-here$/m);
+  assert.doesNotMatch(await screenText(page), /rgb:|;\d+R|\?\d;\d/);
+});
+
+// V-24
+test("a lost connection comes back by itself", async () => {
+  await clearScreen();
+  await setAccess("1h", true);
+  await page.getByText("Reconnecting").waitFor();
+  await setAccess("1h");
+  await page.getByText("Connected to shell box").waitFor();
+  await run(page, "echo back", /^back$/m);
+});
+
+// V-24
+test("another tab needs the passkey, and then takes over", async () => {
+  const other = await profile.context.newPage();
+  await other.goto(origin);
+  await other.getByText("Confirm with your passkey").waitFor();
+  assert.doesNotMatch(await screenText(other), new RegExp(prompt));
+  await other.getByRole("button", { name: "New terminal" }).last().click();
+  await waitForText(other, "Username:");
+  await other.close();
+});
+
+// V-08, V-24
+test("signing in again continues the terminal without the reconnect key", async () => {
+  await run(page, "marker=moved; clear; echo here", /^here$/m);
+  await page.evaluate(() => { sessionStorage.clear(); });
+  await profile.context.clearCookies();
+  await signIn(page);
+  await waitForText(page, /^here$/m);
+  await run(page, "echo $marker", /^moved$/m);
+});
+
+// V-06
+test("the page warns before signing out, and one click prevents it", async () => {
+  const almostOver = { remainingSeconds: 100, extendable: true, idleMinutes: 30 };
+  await page.route("**/api/heartbeat", (route) => route.fulfill({ json: almostOver }));
+  await page.reload();
+  await page.getByText("You will be signed out in 2 minutes.").waitFor();
+  await page.unroute("**/api/heartbeat");
+  await page.getByRole("button", { name: "Stay signed in" }).click();
+  await page.getByText("Connected to shell box").waitFor();
+});
+
+test("tabs open, switch and close", async () => {
+  const before = await page.locator(".tab").count();
+  await page.getByRole("button", { name: "New terminal", exact: true }).first().click();
+  await waitForText(page, "Username:");
+  assert.equal(await page.locator(".tab").count(), before + 1);
+  await page.locator(".tab-active .tab-close").click();
+  await page.waitForFunction((count) => document.querySelectorAll(".tab").length === count, before);
+  await page.locator(".tab-name").first().click();
+  await waitForText(page, prompt);
+});
+
+test("the keyboard can leave the terminal", async () => {
+  await page.locator(".terminal-text:not([hidden]) textarea").focus();
+  await page.keyboard.press("Control+Shift+Space");
+  assert.equal(await page.evaluate(() => document.activeElement?.className), "tab-name");
+});
+
+// V-07, V-17: nothing stays on screen once Cloudflare wants a new sign-in.
+test("an expired Access sign-in locks the page", async () => {
+  await setAccess("0s");
+  await page.getByText("Sign in at Cloudflare again").waitFor();
+  assert.equal(await page.locator(".xterm").count(), 0);
+  await setAccess("1h");
+  await page.getByRole("button", { name: "Sign in again" }).click();
+  await waitForText(page, prompt);
+});
+
+// V-09
+test("logging out closes everything and shows the login page", async () => {
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Log out" }).click();
+  await page.waitForURL(`${origin}/login`);
+  await signIn(page);
+  await waitForText(page, "Username:");
+  assert.equal(await page.locator(".tab").count(), 1);
+});
+
+// V-16
+test("nothing violated the Content Security Policy", () => {
+  assert.deepEqual(profile.problems, []);
+});

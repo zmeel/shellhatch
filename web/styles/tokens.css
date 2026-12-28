@@ -43,7 +43,9 @@
   --terminal-yellow: light-dark(#7a5200, #f0cb6e);
   --terminal-blue: light-dark(#1a559e, #8fc1ff);
   --terminal-cyan: light-dark(#0b6470, #7fdce2);
+  --terminal-magenta: light-dark(#8a2f86, #eaa6e6);
   --terminal-dim: light-dark(#4d626c, #97a9b1);
+  --terminal-selection: light-dark(#bfe3e6, #23505a);
 
   /* Shape and depth */
   --radius-card: 32px;

@@ -58,7 +58,7 @@ func (l *Login) Open(
 		reporter.ShellLoginFailed(err.Error())
 		return nil, err
 	}
-	if err := prompt.say("\x1b[2mShell box verified.\x1b[0m\r\n\r\n"); err != nil {
+	if err := prompt.say("\x1b[90mShell box verified.\x1b[0m\r\n\r\n"); err != nil {
 		return nil, err
 	}
 	for range triesPerTerminal {

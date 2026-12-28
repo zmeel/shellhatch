@@ -85,6 +85,21 @@ func TestAbsoluteTimeout(t *testing.T) {
 	})
 }
 
+func TestStatus(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		session := newSession("me", testLimits)
+		time.Sleep(10 * time.Minute)
+		if status := session.Status(); status != (Status{RemainingSeconds: 1200, Extendable: true, IdleMinutes: 30}) {
+			t.Errorf("status %+v", status)
+		}
+		time.Sleep(11*time.Hour + 40*time.Minute)
+		session.RecordInput()
+		if status := session.Status(); status != (Status{RemainingSeconds: 600, Extendable: false, IdleMinutes: 30}) {
+			t.Errorf("status near the end %+v", status)
+		}
+	})
+}
+
 // V-07: the lease ends without requests through Cloudflare.
 func TestLease(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {

@@ -49,8 +49,8 @@ func (s *Session) Done() <-chan struct{} {
 	return s.done
 }
 
-// RecordInput notes that the user did something. Terminal output and
-// heartbeats must not call this, or an unattended session would never end.
+// RecordInput notes that the user did something. Terminal output must not lead
+// to this, or an unattended session would never end.
 func (s *Session) RecordInput() {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -73,13 +73,35 @@ func (s *Session) LeaseExpired() bool {
 
 // Expiry is when the session ends if the user does nothing.
 func (s *Session) Expiry() time.Time {
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
-	idle, absolute := s.lastInput.Add(s.limits.Idle), s.created.Add(s.limits.Absolute)
+	idle, absolute := s.idleExpiry(), s.created.Add(s.limits.Absolute)
 	if idle.Before(absolute) {
 		return idle
 	}
 	return absolute
+}
+
+func (s *Session) idleExpiry() time.Time {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.lastInput.Add(s.limits.Idle)
+}
+
+// Status is what the page needs to warn the user in time.
+type Status struct {
+	RemainingSeconds int `json:"remainingSeconds"`
+	// Extendable is false once doing something no longer helps.
+	Extendable  bool `json:"extendable"`
+	IdleMinutes int  `json:"idleMinutes"`
+}
+
+// Status describes how long the session still lasts.
+func (s *Session) Status() Status {
+	expiry := s.Expiry()
+	return Status{
+		RemainingSeconds: int(time.Until(expiry).Seconds()),
+		Extendable:       expiry.Before(s.created.Add(s.limits.Absolute)),
+		IdleMinutes:      int(s.limits.Idle.Minutes()),
+	}
 }
 
 func (s *Session) end() {

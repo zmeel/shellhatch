@@ -73,14 +73,24 @@ jobs:
     timeout-minutes: 15
     env:
       GO_IMAGE: golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50
+      NODE_IMAGE: node:24-trixie@sha256:d1ad65ef0c4244223de9fb5fb5752cf756231585484fd1de67e1d66e156ca4c5
+      # Has to be the same version as playwright-core in web/package.json.
+      PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+      TEST_BROWSERS: firefox webkit
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: make images
+      - name: Build the interface
+        run: |
+          docker run --rm --volume "$PWD:/source" --workdir /source --user "$(id -u):$(id -g)" --env HOME=/tmp \
+            "$NODE_IMAGE" make install web
       - name: Compile the tests with the pinned Go version
         run: |
           docker run --rm --volume "$PWD:/source" --workdir /source --env GOFLAGS --env CGO_ENABLED=0 "$GO_IMAGE" \
             go test -c -tags containers -o /source/bin/ ./test/...
       - run: ../../bin/shellbox.test -test.timeout 2m
         working-directory: test/shellbox
+      - run: ../../bin/browser.test -test.timeout 5m
+        working-directory: test/browser

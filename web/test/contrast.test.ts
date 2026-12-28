@@ -89,9 +89,10 @@ test("text on solid surfaces is readable", () => {
 });
 
 test("terminal colours are readable, on an opaque background", () => {
-  for (const ink of ["ink", "red", "green", "yellow", "blue", "cyan", "dim"]) {
+  for (const ink of ["ink", "red", "green", "yellow", "blue", "magenta", "cyan", "dim"]) {
     checkContrast(`terminal-${ink}`, ["terminal"], textContrast);
   }
+  checkContrast("terminal-ink", ["terminal-selection"], textContrast);
   for (const scheme of schemes) {
     assert.equal(token("terminal", scheme)[3], 1);
   }

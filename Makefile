@@ -1,6 +1,6 @@
 GO_TOOL = go tool -modfile=tools/go.mod
 
-.PHONY: check check-go check-web audit audit-go audit-web limits mockup install images check-containers
+.PHONY: check check-go check-web audit audit-go audit-web limits mockup install web images check-containers check-browser
 
 check: check-go check-web limits audit
 
@@ -27,6 +27,10 @@ audit-web:
 mockup:
 	cd web && npm run build:mockup
 
+# Fills the folder that the Go program embeds.
+web:
+	cd web && npm run build
+
 install:
 	cd web && npm ci
 
@@ -35,4 +39,8 @@ images:
 
 # Needs Docker and the images. Everything else runs without Docker.
 check-containers:
-	go test -tags containers -count=1 -timeout 2m ./test/...
+	go test -tags containers -count=1 -timeout 2m ./test/shellbox
+
+# Also needs the Node.js packages and Chromium.
+check-browser: web
+	go test -tags containers -count=1 -timeout 5m ./test/browser

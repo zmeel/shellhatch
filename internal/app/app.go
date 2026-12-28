@@ -1,4 +1,5 @@
-package main
+// Package app puts all parts of the server together and runs it.
+package app
 
 import (
 	"context"
@@ -30,15 +31,24 @@ const (
 	maxHeaderBytes = 32 << 10
 )
 
-// serve runs until the context ends or something fails.
-func serve(ctx context.Context, settings config.Config, frontend fs.FS, output io.Writer) error {
+// Outside is what the server gets from its surroundings.
+type Outside struct {
+	Frontend fs.FS
+	// Log receives one JSON object per line.
+	Log io.Writer
+	// AccessKeys fetches the signing keys of Cloudflare Access.
+	AccessKeys http.RoundTripper
+}
+
+// Serve runs until the context ends or something fails.
+func Serve(ctx context.Context, settings config.Config, outside Outside) error {
 	if err := disableCoreDumps(); err != nil {
 		return err
 	}
-	log, codes := audit.New(output), setupcode.New()
+	log, codes := audit.New(outside.Log), setupcode.New()
 	terminals := newTerminals(settings, log)
 	defer terminals.CloseAll()
-	web, err := newWebServer(settings, frontend, log, codes, terminals)
+	web, err := newWebServer(settings, outside, log, codes, terminals)
 	if err != nil {
 		return err
 	}
@@ -77,18 +87,18 @@ func newTerminals(settings config.Config, log *audit.Log) *terminal.Manager {
 }
 
 func newWebServer(
-	settings config.Config, frontend fs.FS, log *audit.Log, codes *setupcode.Codes, terminals *terminal.Manager,
+	settings config.Config, outside Outside, log *audit.Log, codes *setupcode.Codes, terminals *terminal.Manager,
 ) (*http.Server, error) {
 	passkeys, err := openPasskeys(settings)
 	if err != nil {
 		return nil, err
 	}
 	handler := httpserver.New(httpserver.Dependencies{
-		Origin: settings.Origin, Host: settings.Host, Access: newAccessVerifier(settings),
+		Origin: settings.Origin, Host: settings.Host, Access: newAccessVerifier(settings, outside.AccessKeys),
 		Sessions: session.NewManager(session.Limits{
 			Idle: settings.SessionIdle, Absolute: settings.SessionAbsolute, Lease: heartbeatLease,
 		}),
-		Passkeys: passkeys, Codes: codes, Log: log, Frontend: frontend, Terminals: terminals,
+		Passkeys: passkeys, Codes: codes, Log: log, Frontend: outside.Frontend, Terminals: terminals,
 	})
 	return &http.Server{
 		Handler: handler, MaxHeaderBytes: maxHeaderBytes, ReadHeaderTimeout: 5 * time.Second,
@@ -96,10 +106,10 @@ func newWebServer(
 	}, nil
 }
 
-func newAccessVerifier(settings config.Config) *access.Verifier {
+func newAccessVerifier(settings config.Config, keys http.RoundTripper) *access.Verifier {
 	return access.NewVerifier(access.Settings{
 		TeamDomain: settings.AccessTeamDomain, Audience: settings.AccessAudience, Email: settings.AccessEmail,
-	}, http.DefaultTransport)
+	}, keys)
 }
 
 func openPasskeys(settings config.Config) (*passkey.Service, error) {
