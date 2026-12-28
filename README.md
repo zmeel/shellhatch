@@ -97,7 +97,8 @@ Protect the address first, and only then connect it to the NAS.
    Self-hosted and private.** Add your public hostname, such as
    `shell.example.com`. Add a policy with the action *Allow* that includes only
    your own email address.
-2. In the same application, under **Cookie settings**, turn on **HttpOnly**. Leave
+2. In the same application, open the tab **Additional settings** (or **Advanced
+   settings**), scroll down to **Cookie settings** and turn on **HttpOnly**. Leave
    *SameSite* alone.
 3. Copy the **Application Audience (AUD) Tag** of the application to
    `SHELLHATCH_ACCESS_AUDIENCE`, and your team domain to
