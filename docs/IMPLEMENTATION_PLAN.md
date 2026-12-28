@@ -147,12 +147,14 @@ hash. The same command prints the line for `SHELLHATCH_SSH_HOST_KEY`.
 ### Shell box image
 
 OpenSSH from Debian does the login; there is no code of our own in between. The
-base image is pinned by digest, and packages come from a dated Debian snapshot,
-so that a build can be repeated. A weekly update keeps them current.
+base image is pinned by digest. The packages come from the dated Debian snapshot
+that this base image names, so a build can be repeated. A weekly update proposal
+for the digest moves both. Security fixes in Debian therefore arrive with the next
+base image, usually within a few weeks.
 
 ## 4. Steps
 
-Progress: steps 1 to 5 are done.
+Progress: steps 1 to 6 are done.
 
 Each step ends with working, tested code, passing linters, and an updated threat
 model where the design changed. "Done when" is the check for that step.

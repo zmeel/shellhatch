@@ -1,0 +1,81 @@
+# ShellHatch on a Synology NAS. The README explains each step.
+# Settings come from a file named .env next to this one; see .env.example.
+name: shellhatch
+
+x-hardening: &hardening
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  shellhatch:
+    <<: *hardening
+    image: ${SHELLHATCH_IMAGE:?is missing in the .env file}
+    user: "65532:65532"
+    mem_limit: 256m
+    pids_limit: 128
+    # Only cloudflared on the NAS itself may connect.
+    ports: ["127.0.0.1:${SHELLHATCH_PORT:-8080}:8080"]
+    environment:
+      SHELLHATCH_ORIGIN: ${SHELLHATCH_ORIGIN:-}
+      SHELLHATCH_RP_ID: ${SHELLHATCH_RP_ID:-}
+      SHELLHATCH_ACCESS_TEAM_DOMAIN: ${SHELLHATCH_ACCESS_TEAM_DOMAIN:-}
+      SHELLHATCH_ACCESS_AUDIENCE: ${SHELLHATCH_ACCESS_AUDIENCE:-}
+      SHELLHATCH_ACCESS_EMAIL: ${SHELLHATCH_ACCESS_EMAIL:-}
+      SHELLHATCH_SSH_ADDRESS: shellbox:2222
+      SHELLHATCH_SSH_HOST_KEY: ${SHELLHATCH_SSH_HOST_KEY:-}
+      SHELLHATCH_SESSION_IDLE: ${SHELLHATCH_SESSION_IDLE:-30m}
+      SHELLHATCH_SESSION_ABSOLUTE: ${SHELLHATCH_SESSION_ABSOLUTE:-12h}
+      SHELLHATCH_DETACH_TIMEOUT: ${SHELLHATCH_DETACH_TIMEOUT:-15m}
+      SHELLHATCH_MAX_TERMINALS: ${SHELLHATCH_MAX_TERMINALS:-8}
+    volumes: ["passkey:/data"]
+    tmpfs: ["/run/shellhatch:mode=0700,uid=65532,gid=65532"]
+    networks: [web, link]
+
+  shellbox:
+    <<: *hardening
+    image: ${SHELLBOX_IMAGE:?is missing in the .env file}
+    hostname: shellbox
+    mem_limit: 1g
+    pids_limit: 512
+    environment:
+      SHELLBOX_LISTEN_ADDRESS: ${SHELLBOX_ADDRESS:-172.30.77.2}
+    volumes: ["login:/login:ro", "home:/home/box"]
+    tmpfs: ["/tmp:mode=1777", "/run"]
+    networks:
+      outside:
+      link: { ipv4_address: "${SHELLBOX_ADDRESS:-172.30.77.2}" }
+
+  # Sets the username and password of the shell box:
+  #   docker compose run --rm setup-login
+  setup-login:
+    <<: *hardening
+    profiles: [setup]
+    image: ${SHELLBOX_IMAGE:?is missing in the .env file}
+    restart: "no"
+    command: setup-login
+    user: "0:0"
+    network_mode: none
+    volumes: ["login:/login"]
+    tmpfs: ["/tmp:mode=1777"]
+
+networks:
+  # For cloudflared, and for fetching the signing keys of Cloudflare Access.
+  web:
+  # Between the two containers. Nothing else can use it.
+  link:
+    internal: true
+    ipam:
+      config: [{ subnet: "${SHELLBOX_SUBNET:-172.30.77.0/28}" }]
+  # The way from the shell box to your servers.
+  outside:
+
+volumes:
+  passkey:
+  login:
+  home:
