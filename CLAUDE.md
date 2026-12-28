@@ -12,8 +12,7 @@ Read first: `docs/THREAT_MODEL.md` and `docs/IMPLEMENTATION_PLAN.md`.
 
 - Follow the steps in the implementation plan. Each step ends with working,
   tested code and `make check` passing.
-- **Gate B:** do not build the real login or terminal interface (steps 9 and 10)
-  before the user has approved the mockup.
+- The mockup in `web/mockup` is approved. The real interface follows it.
 - Update the threat model in the same commit as any change to a route,
   dependency, trust boundary, timeout, stored value or login step.
 - Ask when a requirement is unclear. Never guess about security.

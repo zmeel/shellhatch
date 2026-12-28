@@ -1,15 +1,12 @@
 # ShellHatch implementation plan
 
-Status: **revised for the shell box, waiting for approval.** The first version was
-approved on 2026-12-28. Based on the
+Status: **approved on 2026-12-28**, including the shell box and the mockup. Based on the
 [threat model](THREAT_MODEL.md). IDs such as M-10, V-12, F-6 and R-03 refer to it.
 
 There are two approval moments:
 
-- **Gate A (again, for the revision):** the threat model and this plan. No server
-  code before this.
-- **Gate B (now):** the static mockup, built with `make mockup`. No real interface
-  before this.
+- **Gate A (passed):** the threat model and this plan.
+- **Gate B (passed):** the static mockup, built with `make mockup`.
 
 ## 0. What changed: the shell box
 
@@ -48,8 +45,8 @@ It has two limits, both because of the container rules in the original request:
 | D3 | How do the images reach the NAS? | Default, not objected to: CI publishes them to GHCR for Intel/AMD and ARM. The compose file refers to them by digest. If the images are private, the NAS needs a read-only GitHub token to download them. |
 | D4 | Which NAS model, DSM version and phone? | **Open.** Needed for step 11 (F-1, F-10, F-12). |
 | D5 | One or two containers? | Two, with a complete shell in the shell box. |
-| D6 | What does the shell box remember? | **Proposed:** the whole home folder, including known servers, history and settings. No SSH keys by default. |
-| D7 | Which servers can it reach? | **Proposed:** any server (R-15). |
+| D6 | What does the shell box remember? | The whole home folder, including known servers, history and settings. No SSH keys by default. |
+| D7 | Which servers can it reach? | Any server (R-15). |
 
 ### Defaults
 
@@ -155,7 +152,7 @@ so that a build can be repeated. A weekly update keeps them current.
 
 ## 4. Steps
 
-Progress: step 1 is done. Step 2 is waiting at **Gate B**.
+Progress: steps 1 to 4 are done.
 
 Each step ends with working, tested code, passing linters, and an updated threat
 model where the design changed. "Done when" is the check for that step.

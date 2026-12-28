@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Revised for the shell box, waiting for approval.** The first version was approved on 2026-12-28. Mitigations and tests are built step by step; see the [implementation plan](IMPLEMENTATION_PLAN.md). |
+| Status | **Approved on 2026-12-28**, including the shell box and all accepted risks in section 10. Mitigations and tests are built step by step; see the [implementation plan](IMPLEMENTATION_PLAN.md). |
 | Last changed | 2026-12-28 |
 | Update when | A route, dependency, trust boundary, timeout, stored value or login step changes. The same commit must update this file. |
 
@@ -350,8 +350,8 @@ that CI can check that none is missing.
 
 ## 10. Accepted risks
 
-R-01 to R-12 were accepted on 2026-12-28; R-03 was first reduced with M-34. R-13 to
-R-16 are **new and waiting for approval**, together with the wider R-01 and R-05.
+**All accepted by the user on 2026-12-28.** R-03 was first reduced with M-34. R-13 to
+R-16 came with the shell box. R-01, R-02, R-07 and R-14 matter most.
 
 | ID | Risk | Why it is accepted | What limits it |
 |---|---|---|---|
@@ -378,4 +378,4 @@ R-16 are **new and waiting for approval**, together with the wider R-01 and R-05
 |---|---|
 | 2026-12-28 | First version, before any code. |
 | 2026-12-28 | Added M-34, V-24 and E10: a running terminal cannot be opened with cookies alone. Reduced T-05 and R-03. Extended M-32. Approved. |
-| 2026-12-28 | **Shell box.** The login leads to a separate container with a complete shell instead of the NAS. Added T-39 to T-46, M-35 to M-39, V-25 to V-28, R-13 to R-16, F-13 to F-15. Changed R-01, R-05, R-06, M-25 to M-28, M-31. |
+| 2026-12-28 | **Shell box.** The login leads to a separate container with a complete shell instead of the NAS. Added T-39 to T-46, M-35 to M-39, V-25 to V-28, R-13 to R-16, F-13 to F-15. Changed R-01, R-05, R-06, M-25 to M-28, M-31. Approved. |
