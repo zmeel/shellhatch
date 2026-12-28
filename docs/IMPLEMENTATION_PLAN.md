@@ -1,0 +1,164 @@
+# ShellHatch implementation plan
+
+Status: **draft, waiting for approval.** Based on the
+[threat model](THREAT_MODEL.md). IDs such as M-10, V-12, F-6 and R-03 refer to it.
+
+There are two approval moments:
+
+- **Gate A (now):** the threat model and this plan. No code before this.
+- **Gate B (after step 2):** the static mockup. No real interface before this.
+
+## 1. Decisions needed from you
+
+| # | Question | Proposal |
+|---|---|---|
+| D1 | Do you accept the risks in section 10 of the threat model? Most important: **Cloudflare can see your SSH password** (R-01), and someone who steals both cookies can use an open shell until it times out (R-03). | Accept |
+| D2 | When your ShellHatch session **expires** (not logout), what happens to open SSH sessions? | They keep running but are disconnected from the browser. Sign in again with your passkey within 15 minutes to continue. Logout always closes them at once. |
+| D3 | How does the image reach the NAS? | CI builds it and publishes it to GitHub's registry (GHCR) for Intel/AMD and ARM. The compose file refers to it by digest. Alternative: build on the NAS, which is slower and has no provenance. |
+| D4 | Which NAS model and DSM version, and which phone? | Needed for F-1, F-10 and F-12. Does not block steps 1 to 8. |
+
+### Defaults I will use unless you object
+
+| Setting | Default |
+|---|---|
+| ShellHatch session | 30 minutes without input, 12 hours at most |
+| Detached terminal | Closes after 15 minutes |
+| Terminals at once | 8 |
+| SSH login | 3 tries per terminal, 5 failures per 10 minutes in total |
+| Same terminal in two browsers | The newest one takes over, the other shows a message |
+| RP ID | The full hostname of ShellHatch |
+| Server restart or update | Ends all sessions. Only the passkey is stored. |
+
+## 2. Design choices worth knowing
+
+These follow from the research and are not obvious from the requirements.
+
+1. **Setup codes go through a local socket.** `docker exec shellhatch shellhatch
+   setup-code` asks the running server for a code. Nothing secret reaches the
+   disk, and restarting the server cancels the code.
+2. **Passkey data is one JSON file**, replaced atomically. A database would be an
+   extra dependency for one record.
+3. **`SameSite=Strict` has a side effect.** After signing in at Cloudflare, the
+   browser arrives from another site and does not send the ShellHatch cookie. The
+   login page therefore first asks `GET /api/session`, and goes straight to the
+   terminal when you are still signed in.
+4. **The passkey request names no specific passkey.** This lets the browser offer
+   both Bitwarden and "use a phone" with a QR code. When the Bitwarden extension
+   answers first, choose its option to use another device.
+5. **Ctrl+V uses the browser's own paste event**, so there is no clipboard
+   permission prompt.
+6. **Glass and terminal never overlap.** The bars float beside the text area. A
+   dialog or menu that must cover the terminal turns opaque, so output never
+   forces the blur to redraw.
+7. **xterm.js needs a small adapter for the strict CSP** (F-6), about 20 lines,
+   covered by V-16. If it ever breaks, colours fail, not security.
+8. **The 20-line limit counts every line** between the start and end of a
+   function, including blank lines and comments. It also applies to test
+   callbacks, so tests are written flat, without large `describe` blocks.
+
+## 3. Components
+
+```
+cmd/shellhatch/        start-up, and the setup-code and healthcheck commands
+internal/config/       read and validate settings, refuse incomplete ones
+internal/access/       Cloudflare Access JWT verification
+internal/passkey/      registration, sign-in, recovery, record storage
+internal/setupcode/    one-time codes and tickets
+internal/session/      sessions, cookies, timeouts
+internal/ratelimit/    recovering limits
+internal/sshlogin/     username and password prompts, host key, SSH connection
+internal/terminal/     running terminals, scrollback, attach and detach
+internal/httpserver/   routes, middleware, security headers, WebSocket
+internal/admin/        local socket
+internal/audit/        login log with fixed fields
+web/                   TypeScript, CSS, icons
+test/                  integration and browser tests
+```
+
+Every request passes these checks, in this order:
+**Access JWT → rate limit → Origin → session → handler.**
+
+### Dependencies
+
+| Part | Direct dependencies | Why |
+|---|---|---|
+| Go | `go-webauthn/webauthn` | Passkeys |
+| | `coreos/go-oidc` | JWT verification; also the library in Cloudflare's own example |
+| | `golang.org/x/crypto` | SSH |
+| | `coder/websocket` | WebSocket, no dependencies of its own |
+| Browser | `@xterm/xterm`, `@xterm/addon-fit` | Terminal, no dependencies of their own |
+| Build and test only | TypeScript, esbuild, ESLint, typescript-eslint, Playwright, golangci-lint, govulncheck | Unit tests use the test runners built into Go and Node |
+
+The four Go libraries bring in 12 more modules, mostly through go-webauthn.
+TypeScript stays on 6.0 for now, because typescript-eslint does not support 7 yet.
+
+### Settings
+
+| Variable | Example |
+|---|---|
+| `SHELLHATCH_ORIGIN` | `https://shell.example.com` |
+| `SHELLHATCH_RP_ID` | `shell.example.com` |
+| `SHELLHATCH_ACCESS_TEAM_DOMAIN` | `https://yourteam.cloudflareaccess.com` |
+| `SHELLHATCH_ACCESS_AUDIENCE` | the application's AUD tag |
+| `SHELLHATCH_ACCESS_EMAIL` | `you@example.com` |
+| `SHELLHATCH_SSH_ADDRESS` | `host.docker.internal:22` |
+| `SHELLHATCH_SSH_HOST_KEY` | `ssh-ed25519 AAAA…` |
+| Timeouts and limits | optional, defaults above |
+
+All except the last row are required. None of them is a secret. The README will
+explain how to read the host key on the NAS itself, so that it is not fetched
+over the network.
+
+## 4. Steps
+
+Each step ends with working, tested code, passing linters, and an updated threat
+model where the design changed. "Done when" is the check for that step.
+
+| Step | Build | Done when |
+|---|---|---|
+| **1. Foundation** | `CLAUDE.md` with the quality and security rules, Go and TypeScript projects, linters with the 20-line limit, CI with all checks, dependency updates | CI is green, and a 21-line function in Go and in TypeScript each make it fail |
+| **2. Mockup** | Static page: login and terminal, light and dark, desktop and phone, glass on and off, plus a dialog, a menu and a notification. Defines the CSS variables. | Contrast measured, screenshots delivered. **Gate B: your approval** |
+| **3. Access** | Settings, JWT verification, key fetch limit, security headers, private-by-default router | V-01, V-02, headers of V-16 |
+| **4. Sessions** | Sessions, cookies, timeouts, Origin check, rate limits, login log | V-04, V-06, V-11, V-15 |
+| **5. Passkey** | Admin socket, setup codes, registration, sign-in, recovery, storage | V-05, V-10, V-12 |
+| **6. SSH** | Prompts, host key check, attempt budget, connection. Tested against a real SSH server inside the test. | V-13, V-19, V-22 |
+| **7. Terminals** | WebSocket, attach and detach, scrollback, ownership, limits, heartbeat, logout | V-07, V-08, V-09, V-20, V-21 |
+| **8. Container** | Image, compose file for Synology, health check | V-14, V-23 |
+| **9. Login interface** | Sign-in, setup and recovery pages, error messages | Browser tests with a virtual passkey; accessibility checks |
+| **10. Terminal interface** | Tabs, copy and paste, font size, phone layout with extra keys, settings, reconnecting, logout | V-16, V-17, V-18 |
+| **11. On your NAS** | README with installation, Cloudflare settings, operator checklist and recovery. You run the checks that need real hardware. | V-03, F-9, F-10 and F-12 settled, full login on PC and phone |
+| **12. Final review** | Security review against the threat model. CI check that every V-ID has a test. | No open findings, threat model matches the code |
+
+Steps 3 to 8 do not depend on the look of the interface, so they can continue
+while you review the mockup.
+
+## 5. How the main flows work
+
+**Sign in.** Cloudflare Access → login page → passkey → new session ID →
+terminal page → for each new tab: host key check, then SSH username and password
+in the terminal.
+
+**First passkey, or recovery.** Run the command on the NAS → open `/setup` →
+enter the code → create the new passkey → sign in with it once → only then is the
+old passkey removed and are all old sessions and terminals closed. If you stop
+halfway, the old passkey keeps working.
+
+**Refresh or lost connection.** The page reconnects by itself and gets the recent
+output back. No SSH password is needed within the 15 minutes.
+
+**Access expires.** The WebSocket closes. The page says so and offers a button to
+sign in at Cloudflare again. The terminal waits meanwhile.
+
+**Error messages** always say what happened and what to do. For example: "The NAS
+identified itself with an unexpected key, so your password was not requested. If
+you reinstalled DSM, update `SHELLHATCH_SSH_HOST_KEY`. Otherwise, do not continue."
+
+## 6. Known uncertainties
+
+| What | Settled in |
+|---|---|
+| Does Bitwarden really ask who you are when the vault is unlocked? (F-9) | Step 11. Until then we assume it may not. |
+| Do memory and process limits work on your NAS? (F-10) | Step 11 |
+| Does QR sign-in work with your phone and Bitwarden? (F-12) | Step 11, sooner if you can try it |
+| Does the CSP adapter work in Firefox and Safari's engine? (F-6) | Step 10; a quick check in step 2 |
+| Does the DSM firewall allow the container to reach SSH? | Step 11 |
