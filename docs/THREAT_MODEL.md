@@ -153,7 +153,7 @@ the [implementation plan](IMPLEMENTATION_PLAN.md).
 
 | ID | Fact | Status | Consequence |
 |---|---|---|---|
-| F-1 | Docker older than 28.0.0 lets hosts on the same network segment reach ports published on `127.0.0.1` ([Docker docs](https://docs.docker.com/engine/network/port-publishing/)). The newest Container Manager version found is 24.0.2 ([release notes](https://www.synology.com/en-us/releaseNote/ContainerManager)). | Documented; check your version with `docker version` | Loopback publishing is a layer, not a wall. The JWT check must hold on its own. |
+| F-1 | Docker older than 28.0.0 lets hosts on the same network segment reach ports published on `127.0.0.1` ([Docker docs](https://docs.docker.com/engine/network/port-publishing/)). The newest Container Manager version found is 24.0.2 ([release notes](https://www.synology.com/en-us/releaseNote/ContainerManager)). | Documented. On the user's NAS, a phone on the same network got no connection. That does not rule out an attacker who sends specially routed packets. | Loopback publishing is a layer, not a wall. The JWT check must hold on its own. |
 | F-2 | Service tokens produce valid Access JWTs with no `email` and an empty `sub` ([Cloudflare docs](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/application-token/)). | Documented | A missing email is a refusal, never a pass. |
 | F-3 | Access rotates signing keys every 6 weeks by default and keeps the old one valid for 7 days. | Documented | Keys are fetched and refreshed, never hard-coded. |
 | F-4 | Cloudflare documents no way for an origin to learn that an unexpired JWT was revoked. | Inferred from the docs | Needs the heartbeat lease (M-07). |

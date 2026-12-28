@@ -214,4 +214,4 @@ If you removed its login volume and ran `setup-login` again, update
 | Does the memory limit work on your NAS? (F-10) | Step 11. The process limit did not, and got a replacement. |
 | Does QR sign-in work with your phone and Bitwarden? (F-12) | Step 11, sooner if you can try it |
 | Do the build tools run on the kernel of your NAS? (F-16) | Settled: yes |
-| Does the DSM firewall let the shell box reach other servers and the NAS? | Step 11 |
+| Does the DSM firewall let the shell box reach other servers and the NAS? | Settled: yes, with the firewall rule from the README. Tried with the NAS. |
