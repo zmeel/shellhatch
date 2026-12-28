@@ -146,7 +146,8 @@ Settings that ShellHatch cannot check for you:
 - [ ] DSM asks for a second factor when you log in.
 - [ ] Only your own administrator account can write to the shared folder `docker`.
       Whoever can change the source there decides what the NAS builds and runs.
-- [ ] A DSM firewall rule lets the ShellHatch container connect only to port 443.
+- [ ] The DSM firewall lets the ShellHatch container (source `10.213.76.16`, mask
+      `255.255.255.240`) connect only to ports 53 and 443.
 
 Checks that need your hardware:
 
@@ -205,8 +206,12 @@ sudo docker compose logs shellhatch | grep -E "failure|success"
 or `node`, the kernel of your NAS may be too old for the build tools.
 
 **"Pool overlaps with other one on this address space."** Another container or your
-own network uses the range of the shell box. Choose another one with the last two
-lines of `.env`, such as `10.99.12.0/28` and `10.99.12.2`.
+own network uses the addresses of ShellHatch. Choose others with the last line of
+`.env`, such as `SHELLHATCH_NETWORK=10.99.12`.
+
+**"ShellHatch cannot reach Cloudflare to check your sign-in."** The DSM firewall may
+block the containers. In **Control Panel → Security → Firewall**, allow the source
+`10.213.76.0` with subnet mask `255.255.255.0`, above any rule that denies access.
 
 ## Updating
 

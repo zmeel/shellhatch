@@ -30,7 +30,7 @@ const (
 // installation on the same machine.
 var environment = []string{
 	"COMPOSE_PROJECT_NAME=shellhatch-test",
-	"SHELLBOX_ADDRESS=" + Address, "SHELLBOX_SUBNET=10.213.77.0/28",
+	"SHELLHATCH_NETWORK=10.213.77",
 }
 
 // Box is the shell box from compose.yml.

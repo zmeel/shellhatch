@@ -58,14 +58,15 @@ func startBoth(shellBox *box.Box) error {
 			return err
 		}
 	}
-	if err := shellBox.Create(); err != nil {
+	if err := shellBox.SetUp(box.Username, box.Password); err != nil {
 		return err
 	}
 	hostKey := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(shellBox.HostKey)))
 	if err := os.Setenv("SHELLHATCH_SSH_HOST_KEY", hostKey); err != nil {
 		return err
 	}
-	return startShellHatch()
+	// The other way around hides it when ShellHatch takes the box's address.
+	return errors.Join(startShellHatch(), shellBox.Restart())
 }
 
 // startShellHatch waits for the health check in the image.
@@ -262,11 +263,11 @@ func TestDefaultNetworkDoesNotClashWithDocker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	found := regexp.MustCompile(`SHELLBOX_SUBNET:-([0-9./]+)`).FindSubmatch(settings)
+	found := regexp.MustCompile(`SHELLHATCH_NETWORK:-([0-9.]+)`).FindSubmatch(settings)
 	if found == nil {
 		t.Fatal("compose.yml has no default range")
 	}
-	chosen := netip.MustParsePrefix(string(found[1]))
+	chosen := netip.MustParsePrefix(string(found[1]) + ".0/24")
 	for _, taken := range []string{"172.16.0.0/12", "192.168.0.0/16"} {
 		if chosen.Overlaps(netip.MustParsePrefix(taken)) {
 			t.Errorf("%s is part of %s", chosen, taken)
