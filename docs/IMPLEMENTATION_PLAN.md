@@ -152,7 +152,7 @@ so that a build can be repeated. A weekly update keeps them current.
 
 ## 4. Steps
 
-Progress: steps 1 to 4 are done.
+Progress: steps 1 to 5 are done.
 
 Each step ends with working, tested code, passing linters, and an updated threat
 model where the design changed. "Done when" is the check for that step.

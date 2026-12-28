@@ -2,6 +2,7 @@ package httpserver
 
 import (
 	"bytes"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,16 +13,18 @@ import (
 	"github.com/zmeel/shellhatch/internal/access"
 	"github.com/zmeel/shellhatch/internal/access/accesstest"
 	"github.com/zmeel/shellhatch/internal/audit"
+	"github.com/zmeel/shellhatch/internal/passkey"
 	"github.com/zmeel/shellhatch/internal/session"
+	"github.com/zmeel/shellhatch/internal/setupcode"
 )
 
 const testOrigin = "https://shell.example.com"
 
 type fixture struct {
 	*Server
-	team      *accesstest.Team
-	log       *bytes.Buffer
-	loggedOut []string
+	team   *accesstest.Team
+	log    *bytes.Buffer
+	closed int
 }
 
 func testFrontend() fstest.MapFS {
@@ -42,15 +45,33 @@ func newFixture(t *testing.T) *fixture {
 		Origin: testOrigin, Host: "shell.example.com",
 		Access:   access.NewVerifier(accesstest.Settings, created.team),
 		Sessions: session.NewManager(limits), Log: audit.New(created.log), Frontend: testFrontend(),
-		OnLogout: func(subject string) { created.loggedOut = append(created.loggedOut, subject) },
+		Passkeys: testPasskeys(t), Codes: setupcode.New(),
+		CloseTerminals: func() { created.closed++ },
 	})
 	return created
+}
+
+func testPasskeys(t *testing.T) *passkey.Service {
+	t.Helper()
+	store, err := passkey.OpenStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := passkey.NewService("shell.example.com", testOrigin, store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return service
 }
 
 type change func(*http.Request)
 
 func withHeader(name, value string) change {
 	return func(request *http.Request) { request.Header.Set(name, value) }
+}
+
+func withBody(body []byte) change {
+	return func(request *http.Request) { request.Body = io.NopCloser(bytes.NewReader(body)) }
 }
 
 func withoutHeader(name string) change {
@@ -113,6 +134,9 @@ func TestUnavailableKeysRefuseEverything(t *testing.T) {
 
 var publicRoutes = map[string]bool{
 	"GET /login": true, "GET /setup": true, "GET /assets/public/{file}": true, "GET /api/session": true,
+	"POST /api/login/begin": true, "POST /api/login/finish": true, "POST /api/setup/redeem": true,
+	"POST /api/setup/create/begin": true, "POST /api/setup/create/finish": true,
+	"POST /api/setup/verify/begin": true, "POST /api/setup/verify/finish": true,
 }
 
 // V-04: everything outside the short public list needs a session. Making a

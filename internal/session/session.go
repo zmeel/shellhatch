@@ -33,6 +33,7 @@ type Session struct {
 	mutex      sync.Mutex
 	lastInput  time.Time
 	lastPassed time.Time
+	ticket     *ticket
 }
 
 func newSession(subject string, limits Limits) *Session {

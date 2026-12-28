@@ -30,10 +30,14 @@ func (s *Server) acceptHeartbeat(response http.ResponseWriter, _ *http.Request) 
 }
 
 func (s *Server) logout(response http.ResponseWriter, request *http.Request) {
-	caller := callerOf(request)
-	s.Sessions.EndAll()
-	s.OnLogout(caller.identity.Subject)
+	s.endEverything()
 	clearCookie(response, sessionCookie)
-	s.Log.Success(audit.Logout, caller.client)
+	s.Log.Success(audit.Logout, callerOf(request).client)
 	response.WriteHeader(http.StatusNoContent)
+}
+
+// endEverything leaves no session, WebSocket or terminal behind.
+func (s *Server) endEverything() {
+	s.Sessions.EndAll()
+	s.CloseTerminals()
 }

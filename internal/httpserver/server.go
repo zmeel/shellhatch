@@ -10,8 +10,10 @@ import (
 
 	"github.com/zmeel/shellhatch/internal/access"
 	"github.com/zmeel/shellhatch/internal/audit"
+	"github.com/zmeel/shellhatch/internal/passkey"
 	"github.com/zmeel/shellhatch/internal/ratelimit"
 	"github.com/zmeel/shellhatch/internal/session"
+	"github.com/zmeel/shellhatch/internal/setupcode"
 )
 
 const (
@@ -34,10 +36,12 @@ type Dependencies struct {
 	Host     string
 	Access   AccessVerifier
 	Sessions *session.Manager
+	Passkeys *passkey.Service
+	Codes    *setupcode.Codes
 	Log      *audit.Log
 	Frontend fs.FS
-	// OnLogout closes what the user still has open, besides sessions.
-	OnLogout func(subject string)
+	// CloseTerminals closes everything that is open in the shell box.
+	CloseTerminals func()
 }
 
 // Server handles all web requests.
@@ -65,6 +69,8 @@ func New(dependencies Dependencies) *Server {
 	}
 	server.addPages()
 	server.addSessionRoutes()
+	server.addPasskeyRoutes()
+	server.addSetupRoutes()
 	return server
 }
 

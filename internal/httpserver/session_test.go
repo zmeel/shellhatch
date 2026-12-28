@@ -93,8 +93,8 @@ func TestLogout(t *testing.T) {
 	}
 	expectStatus(t, "this session", server.send(t, "GET", "/api/session", here), http.StatusUnauthorized)
 	expectStatus(t, "other session", server.send(t, "GET", "/api/session", elsewhere), http.StatusUnauthorized)
-	if len(server.loggedOut) != 1 || server.loggedOut[0] != accesstest.Subject {
-		t.Errorf("terminals closed for %v", server.loggedOut)
+	if server.closed != 1 {
+		t.Errorf("terminals closed %d times", server.closed)
 	}
 }
 

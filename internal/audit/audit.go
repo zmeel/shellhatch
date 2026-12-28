@@ -16,6 +16,7 @@ const (
 	AccessDenied       Event = "access_denied"
 	PasskeyLogin       Event = "passkey_login"
 	PasskeyConfirmed   Event = "passkey_confirmed"
+	PasskeyCreated     Event = "passkey_created"
 	PasskeyReplaced    Event = "passkey_replaced"
 	SetupCodeIssued    Event = "setup_code_issued"
 	SetupCodeRedeemed  Event = "setup_code_redeemed"
