@@ -42,7 +42,7 @@ It has two limits, both because of the container rules in the original request:
 |---|---|---|
 | D1 | Accepted risks (threat model, section 10) | Accepted, after reducing R-03: opening a running terminal from another browser or tab asks for the passkey (M-34). |
 | D2 | What happens to open terminals when the ShellHatch session **expires**? | Default, not objected to: they stay for 15 minutes. After signing in with the passkey they continue. Logout closes them at once. |
-| D3 | How do the images reach the NAS? | The NAS builds both from source, with `docker compose build`. No registry and no GitHub token on the NAS. This replaces the earlier default, images published by CI. |
+| D3 | How do the images reach the NAS? | The NAS builds both from source, with `docker compose build`. It gets the source with `git`, using a read-only deploy key. No registry and no GitHub token on the NAS. This replaces the earlier default, images published by CI. |
 | D4 | Which NAS model, DSM version and phone? | **Open.** Needed for step 11 (F-1, F-10, F-12). |
 | D5 | One or two containers? | Two, with a complete shell in the shell box. |
 | D6 | What does the shell box remember? | The whole home folder, including known servers, history and settings. No SSH keys by default. |

@@ -23,22 +23,48 @@ password of the shell box.
 
 ## Installation
 
-### 1. Put the source on the NAS
+### 1. Get the source
 
-1. On GitHub, check that the latest commit has a green check mark. Then choose
-   **Code → Download ZIP**.
-2. In File Station, upload the ZIP file to the shared folder `docker` and extract it
-   there.
-3. Rename the extracted folder to `shellhatch`.
-
-Then log in to the NAS with SSH and make the settings file:
+The repository is private, so the NAS needs its own key to read it. Log in to the NAS
+with SSH and make one:
 
 ```bash
-cd /volume1/docker/shellhatch && cp .env.example .env
+sudo mkdir -p -m 700 /root/.ssh
+```
+
+```bash
+sudo ssh-keygen -t ed25519 -N "" -C "ShellHatch on the NAS" -f /root/.ssh/shellhatch
+```
+
+```bash
+sudo cat /root/.ssh/shellhatch.pub
+```
+
+On GitHub, open **Settings → Deploy keys → Add deploy key** in this repository and
+paste that line. Leave **Allow write access** off. Then:
+
+```bash
+cd /volume1/docker
+```
+
+```bash
+sudo git clone -c core.sshCommand="ssh -i /root/.ssh/shellhatch -o IdentitiesOnly=yes" git@github.com:zmeel/shellhatch.git
+```
+
+The first time, `ssh` asks if you trust GitHub. Only answer `yes` if it shows
+`SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`, the
+[fingerprint that GitHub publishes](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
+
+```bash
+cd shellhatch
+```
+
+```bash
+sudo cp .env.example .env
 ```
 
 All commands below run in this folder. The next steps tell you what to put in `.env`.
-You can edit it with `vi .env`.
+You can edit it with `sudo vi .env`.
 
 ### 2. Build the images
 
@@ -178,29 +204,35 @@ or `node`, the kernel of your NAS may be too old for the build tools.
 
 ## Updating
 
-Dependabot proposes updates every week. Merge them on GitHub, then:
-
-1. On the NAS, rename the folder `shellhatch` to `shellhatch-old`.
-2. Put the new source there, as in step 1 of the installation, but keep your settings:
+Dependabot proposes updates every week. Merge them on GitHub, wait until the latest
+commit has a green check mark, and then:
 
 ```bash
-cp /volume1/docker/shellhatch-old/.env /volume1/docker/shellhatch/.env
+cd /volume1/docker/shellhatch
 ```
 
 ```bash
-cd /volume1/docker/shellhatch && sudo docker compose build
+sudo git pull
+```
+
+```bash
+sudo docker compose build
 ```
 
 ```bash
 sudo docker compose up --detach
 ```
 
-The last command closes all terminals. To go back, give the old folder its name back
-and run the last two commands again. Do not add `--volumes` to `docker compose down`:
-that deletes your passkey, login and home folder.
+The last command closes all terminals. Your settings in `.env` stay. Do not add
+`--volumes` to `docker compose down`: that deletes your passkey, login and home
+folder.
 
-Always start with a new folder. Files that no longer exist in the new version would
-otherwise end up in the build.
+To go back to the version from before the last `git pull`, run this and then the last
+two commands again:
+
+```bash
+sudo git reset --hard ORIG_HEAD
+```
 
 Old images and build files stay on the disk. This removes the ones that no container
 uses, also those of other projects:
