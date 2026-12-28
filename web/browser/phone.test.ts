@@ -44,6 +44,18 @@ test("the paste button waits for Enter as well", async () => {
   await waitForText(page, /^pasted2$/m);
 });
 
+// V-18
+test("clipboard text inserted by the phone keyboard waits for Enter too", async () => {
+  await run(page, "clear", /^[^\n]*\$ *\n*$/);
+  const session = await profile.context.newCDPSession(page);
+  await session.send("Input.insertText", { text: "echo first$((1+1))\necho second$((2+2))\n" });
+  await waitForText(page, "echo second$((2+2))");
+  await page.waitForTimeout(200);
+  assert.doesNotMatch(await screenText(page), /first2/);
+  await page.keyboard.press("Enter");
+  await waitForText(page, /^first2\nsecond4$/m);
+});
+
 test("a finger scrolls through old output", async () => {
   await run(page, "clear; seq 500; echo end", /^end$/m);
   const session = await profile.context.newCDPSession(page);

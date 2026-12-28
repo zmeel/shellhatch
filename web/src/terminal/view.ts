@@ -1,7 +1,7 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import type { Size } from "./connection.ts";
-import { arrowKey, cleanPaste, shortcutFor } from "./input.ts";
+import { arrowKey, cleanPaste, isHiddenPaste, shortcutFor } from "./input.ts";
 import type { Arrow } from "./input.ts";
 import { cleanTitle } from "./labels.ts";
 import { readTheme } from "./theme.ts";
@@ -119,12 +119,20 @@ export class View {
     });
     // Ahead of xterm.js, which would send control characters along.
     this.element.addEventListener("paste", (event) => { this.#pasteSafely(event); }, true);
+    this.element.addEventListener("beforeinput", (event) => { this.#catchHiddenPaste(event); }, true);
   }
 
   #pasteSafely(event: ClipboardEvent): void {
     event.preventDefault();
     event.stopPropagation();
     this.paste(event.clipboardData?.getData("text/plain") ?? "");
+  }
+
+  #catchHiddenPaste(event: InputEvent): void {
+    if (isHiddenPaste(event.data)) {
+      event.preventDefault();
+      this.paste(event.data);
+    }
   }
 
   #allowKey(event: KeyboardEvent): boolean {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { arrowKey, cleanPaste, shortcutFor, toChunks, withControl } from "../src/terminal/input.ts";
+import { arrowKey, cleanPaste, isHiddenPaste, shortcutFor, toChunks, withControl } from "../src/terminal/input.ts";
 import type { KeyPress } from "../src/terminal/input.ts";
 
 function press(key: string, held: Partial<KeyPress> = {}): KeyPress {
@@ -44,6 +44,15 @@ test("a paste keeps its text, tabs and line breaks", () => {
 test("a paste loses hidden control characters", () => {
   assert.equal(cleanPaste("ls\u001b[201~\nrm -rf ~\n"), "ls[201~\nrm -rf ~\n");
   assert.equal(cleanPaste("a\u0000b\u0003c\u007fd\u009b201~e"), "abcd201~e");
+});
+
+// V-18
+test("clipboard text from a phone keyboard counts as a paste", () => {
+  assert.equal(isHiddenPaste("ls\nrm x"), true);
+  assert.equal(isHiddenPaste("a\u001b[201~"), true);
+  for (const typed of ["a", "\n", "word ", "é", "😀", null]) {
+    assert.equal(isHiddenPaste(typed), false);
+  }
 });
 
 test("the Ctrl key of the phone layout makes control characters", () => {

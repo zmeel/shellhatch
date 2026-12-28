@@ -159,6 +159,18 @@ test("the page warns before signing out, and one click prevents it", async () =>
   await page.getByText("Connected to shell box").waitFor();
 });
 
+// V-06: without a connection, the page has to watch the clock itself.
+test("an expired session disappears from the screen, also when offline", async () => {
+  const other = await profile.newPage();
+  const lastSecond = { remainingSeconds: 1, extendable: false, idleMinutes: 30 };
+  await other.route("**/api/heartbeat", (route) => route.fulfill({ json: lastSecond }), { times: 1 });
+  await other.goto(origin);
+  await other.locator(".xterm").first().waitFor();
+  await other.route("**/api/heartbeat", (route) => route.abort());
+  await other.waitForURL(`${origin}/login`);
+  await other.close();
+});
+
 test("tabs open, switch and close", async () => {
   const before = await page.locator(".tab").count();
   await page.getByRole("button", { name: "New terminal", exact: true }).first().click();

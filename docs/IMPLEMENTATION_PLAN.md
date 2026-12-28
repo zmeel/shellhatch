@@ -154,7 +154,8 @@ base image, usually within a few weeks.
 
 ## 4. Steps
 
-Progress: steps 1 to 10 are built. Step 11 needs your NAS.
+Progress: steps 1 to 10 are done, and so is the review of step 12. Step 11 needs your
+NAS: the README is ready, and its checklist has what only you can check.
 
 Each step ends with working, tested code, passing linters, and an updated threat
 model where the design changed. "Done when" is the check for that step.

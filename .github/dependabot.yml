@@ -10,10 +10,17 @@ updates:
       # typescript-eslint supports TypeScript up to 6.0.
       - dependency-name: typescript
         versions: [">=6.1"]
+      # Follows the Node.js version, see below.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   # A new digest of the base image also moves its packages to a newer snapshot.
   - package-ecosystem: docker
     directories: ["/", "/shellbox"]
     schedule: { interval: weekly }
+    ignore:
+      # We stay on the version with long-term support.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

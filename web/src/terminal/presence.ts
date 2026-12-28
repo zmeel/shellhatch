@@ -29,6 +29,7 @@ export class Presence {
   #current: Promise<boolean> | undefined;
   #beatTimer: ReturnType<typeof setInterval> | undefined;
   #warningTimer: ReturnType<typeof setTimeout> | undefined;
+  #expiryTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(events: PresenceEvents) {
     this.#events = events;
@@ -44,6 +45,7 @@ export class Presence {
   stop(): void {
     clearInterval(this.#beatTimer);
     clearTimeout(this.#warningTimer);
+    clearTimeout(this.#expiryTimer);
   }
 
   /** Returns whether all login steps are still valid. */
@@ -71,9 +73,19 @@ export class Presence {
 
   #handleStatus(status: SessionStatus): void {
     clearTimeout(this.#warningTimer);
+    clearTimeout(this.#expiryTimer);
     this.#events.onStatus(status);
     const untilWarning = Math.max(0, status.remainingSeconds - warningSeconds) * 1000;
     this.#warningTimer = setTimeout(() => { this.#warn(status); }, untilWarning);
+    const untilExpiry = (status.remainingSeconds + 1) * 1000;
+    this.#expiryTimer = setTimeout(() => { void this.#expire(); }, untilExpiry);
+  }
+
+  /** Without a connection the server cannot tell that the time is up. */
+  async #expire(): Promise<void> {
+    if (!(await this.beat())) {
+      this.#events.onSignedOut();
+    }
   }
 
   /** Someone who is busy right now needs no warning. */

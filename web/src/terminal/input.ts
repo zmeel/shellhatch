@@ -38,6 +38,14 @@ export function cleanPaste(text: string): string {
   return text.replace(/\r\n?/g, "\n").replace(/[^\P{Cc}\t\n]/gu, "");
 }
 
+/**
+ * Phone keyboards can insert text from the clipboard as if it was typed. A
+ * person types one character at a time, and never a hidden one within a word.
+ */
+export function isHiddenPaste(inserted: string | null): inserted is string {
+  return inserted !== null && inserted.length > 1 && /\p{Cc}/u.test(inserted);
+}
+
 /** Combines the Ctrl key of the phone layout with the next character. */
 export function withControl(typed: string): string {
   const code = typed.toUpperCase().codePointAt(0) ?? 0;
