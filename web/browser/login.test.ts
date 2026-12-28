@@ -53,3 +53,23 @@ test("the old passkey stops working once the new one has signed in", async () =>
   await oldPage.locator("#message:not([hidden])").waitFor();
   await Promise.all([first.context.close(), second.context.close()]);
 });
+
+async function iconWidth(address: string): Promise<number> {
+  const image = new Image();
+  image.src = address;
+  await image.decode();
+  return image.naturalWidth;
+}
+
+test("the icons load before signing in", async () => {
+  const profile = await Profile.open(browser);
+  const page = await profile.newPage();
+  await page.goto(`${origin}/login`);
+  for (const kind of ["icon", "apple-touch-icon"]) {
+    const address = await page.locator(`link[rel="${kind}"]`).getAttribute("href");
+    assert.ok(address, `the page has no ${kind}`);
+    assert.ok(await page.evaluate(iconWidth, address) > 0);
+  }
+  assert.deepEqual(profile.problems, []);
+  await profile.context.close();
+});

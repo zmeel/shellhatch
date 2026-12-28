@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -57,9 +57,15 @@ async function writePages(): Promise<void> {
     const html = await readFile(new URL(name, pages), "utf8");
     await writeFile(new URL(name, output), await includeParts(html));
   }
-  await writeFile(new URL("public/lens.svg", output), await readFile(new URL("lens.svg", pages)));
+}
+
+async function copyImages(): Promise<void> {
+  for (const name of ["lens.svg", "icon.svg", "touch-icon.png"]) {
+    await copyFile(new URL(name, pages), new URL(`public/${name}`, output));
+  }
 }
 
 await emptyOutput();
 await bundle();
 await writePages();
+await copyImages();

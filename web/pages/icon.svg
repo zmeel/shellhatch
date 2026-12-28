@@ -1,0 +1,42 @@
+<!-- touch-icon.png is this drawing at 180 pixels, without the rounded corners: phones cut those themselves. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#123a4a" />
+      <stop offset="1" stop-color="#07171f" />
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#ffcf70" stop-opacity="0.75" />
+      <stop offset="1" stop-color="#ffcf70" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="light">
+      <stop offset="0" stop-color="#fff3cf" />
+      <stop offset="0.55" stop-color="#ffcf70" />
+      <stop offset="1" stop-color="#f79a4e" />
+    </radialGradient>
+    <linearGradient id="steel">
+      <stop offset="0" stop-color="#eaf6f7" />
+      <stop offset="1" stop-color="#a9c8cd" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="115" fill="url(#night)" />
+  <g id="opening">
+    <circle cx="292" cy="256" r="220" fill="url(#glow)" />
+    <circle cx="292" cy="256" r="168" fill="#c9dde0" />
+    <circle cx="292" cy="256" r="134" fill="url(#light)" />
+  </g>
+  <path
+    id="prompt"
+    d="M236 204l52 52-52 52M308 310h56"
+    fill="none"
+    stroke="#4a2408"
+    stroke-width="24"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <g id="lid" fill="none" stroke="#7fa3aa" stroke-width="10" stroke-linecap="round">
+    <ellipse cx="96" cy="256" rx="50" ry="170" fill="url(#steel)" stroke="none" />
+    <ellipse cx="86" cy="256" rx="32" ry="124" />
+    <path d="M86 176v160M58 256h56" />
+  </g>
+</svg>
