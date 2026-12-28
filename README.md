@@ -159,8 +159,8 @@ Checks that need your hardware:
 - [ ] You can reach your servers with `ssh` from the shell box.
 - [ ] Signing in with your phone works, on the phone itself and by QR code. The QR
       code needs Bluetooth on both devices.
-- [ ] With Bitwarden already unlocked: does it still ask who you are? If it does not,
-      an unlocked vault is enough for the passkey step.
+- [ ] With Bitwarden already unlocked, it still asks for your master password when you
+      sign in. If it does not, an unlocked vault is enough for the passkey step.
 
 ## Using it
 
