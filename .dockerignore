@@ -1,0 +1,10 @@
+# Only what the build of ShellHatch needs goes to Docker.
+*
+!cmd/
+!internal/
+!web/
+!go.mod
+!go.sum
+internal/assets/dist/*
+web/dist/
+web/node_modules/

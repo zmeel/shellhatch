@@ -12,7 +12,7 @@ updates:
         versions: [">=6.1"]
   # A new digest of the base image also moves its packages to a newer snapshot.
   - package-ecosystem: docker
-    directory: /shellbox
+    directories: ["/", "/shellbox"]
     schedule: { interval: weekly }
   - package-ecosystem: github-actions
     directory: /

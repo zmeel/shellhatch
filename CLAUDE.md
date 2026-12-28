@@ -99,5 +99,7 @@ Containers (both)
 ## Commands
 
 - `make install` installs the locked npm packages.
-- `make -j check` runs everything CI runs, except the container checks.
+- `make -j check` runs everything CI runs, except what needs Docker.
+- `make images check-containers` tests both containers. Needs Docker.
+- `make check-browser` tests the interface in a real browser. Needs the images.
 - `make mockup` builds the static mockup to `web/dist/mockup.html`.

@@ -154,8 +154,7 @@ base image, usually within a few weeks.
 
 ## 4. Steps
 
-Progress: steps 1 to 7, 9 and 10 are done. Step 8 comes last, because the image needs
-the finished interface.
+Progress: steps 1 to 10 are built. Step 11 needs your NAS.
 
 Each step ends with working, tested code, passing linters, and an updated threat
 model where the design changed. "Done when" is the check for that step.
@@ -202,8 +201,8 @@ sign in at Cloudflare again. The terminal waits meanwhile.
 
 **Error messages** always say what happened and what to do. For example: "The shell
 box identified itself with an unexpected key, so your password was not requested.
-If you ran `setup-login` again, update `SHELLHATCH_SSH_HOST_KEY`. Otherwise, do not
-continue."
+If you removed its login volume and ran `setup-login` again, update
+`SHELLHATCH_SSH_HOST_KEY`. Otherwise, do not continue."
 
 ## 6. Known uncertainties
 
@@ -212,6 +211,5 @@ continue."
 | Does Bitwarden really ask who you are when the vault is unlocked? (F-9) | Step 11. Until then we assume it may not. |
 | Do memory and process limits work on your NAS? (F-10) | Step 11 |
 | Does QR sign-in work with your phone and Bitwarden? (F-12) | Step 11, sooner if you can try it |
-| Does the CSP adapter work in Firefox and Safari's engine? (F-6) | Step 10. Only Chromium was available in step 2. |
 | Does the shell box work on Synology's older Docker version? (F-13) | Step 11, sooner if you can try the image after step 6 |
 | Does the DSM firewall let the shell box reach other servers and the NAS? | Step 11 |

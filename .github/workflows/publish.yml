@@ -1,0 +1,43 @@
+# Makes the images for the NAS. Start it by hand: Actions > Publish images > Run
+# workflow. All checks have to pass first. The summary shows the two lines for
+# the .env file, so that the NAS runs exactly what was tested (M-31).
+name: Publish images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # Translates ARM programs while building the shell box for ARM.
+      EMULATOR_IMAGE: tonistiigi/binfmt:qemu-v10.2.3-68@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+      BUILDER_IMAGE: moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+      REGISTRY_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker run --privileged --rm "$EMULATOR_IMAGE" --install arm64
+      - run: docker buildx create --use --driver-opt "image=$BUILDER_IMAGE"
+      - run: echo "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - run: sh scripts/publish-images.sh

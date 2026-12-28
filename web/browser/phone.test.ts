@@ -55,9 +55,8 @@ test("a finger scrolls through old output", async () => {
 test("the text size can be changed in the settings", async () => {
   await page.getByRole("button", { name: "Menu" }).tap();
   await page.getByRole("button", { name: "Settings" }).tap();
-  const columns = (): Promise<string | null> => page.locator(".terminal-text .xterm-rows").getAttribute("style");
-  const before = await columns();
   await page.getByRole("dialog").getByRole("button", { name: "Larger" }).tap();
   await page.locator("dialog output", { hasText: "15" }).waitFor();
-  assert.notEqual(await columns(), before);
+  const size = await page.locator(".xterm-rows").evaluate((rows) => getComputedStyle(rows).fontSize);
+  assert.equal(size, "15px");
 });

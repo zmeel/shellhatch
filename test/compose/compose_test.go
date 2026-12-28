@@ -1,0 +1,229 @@
+//go:build containers
+
+// Package compose checks both containers as compose.yml really starts them.
+package compose
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+	"time"
+
+	"golang.org/x/crypto/ssh"
+
+	"github.com/zmeel/shellhatch/test/box"
+)
+
+const (
+	hatchName = "shellhatch-test"
+	boxName   = "shellhatch-test-shellbox"
+	webPort   = "18081"
+)
+
+var settings = map[string]string{
+	"SHELLHATCH_PORT": webPort, "SHELLHATCH_ORIGIN": "https://shell.example.com",
+	"SHELLHATCH_RP_ID": "shell.example.com", "SHELLHATCH_ACCESS_AUDIENCE": strings.Repeat("a", 64),
+	"SHELLHATCH_ACCESS_TEAM_DOMAIN": "https://team.cloudflareaccess.com",
+	"SHELLHATCH_ACCESS_EMAIL":       "me@example.com",
+}
+
+func TestMain(m *testing.M) {
+	code, err := runTests(m)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		code = 1
+	}
+	os.Exit(code)
+}
+
+func runTests(m *testing.M) (int, error) {
+	shellBox := &box.Box{}
+	if err := startBoth(shellBox); err != nil {
+		return 1, errors.Join(err, shellBox.Remove())
+	}
+	return m.Run(), shellBox.Remove()
+}
+
+func startBoth(shellBox *box.Box) error {
+	for name, value := range settings {
+		if err := os.Setenv(name, value); err != nil {
+			return err
+		}
+	}
+	if err := shellBox.Create(); err != nil {
+		return err
+	}
+	hostKey := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(shellBox.HostKey)))
+	if err := os.Setenv("SHELLHATCH_SSH_HOST_KEY", hostKey); err != nil {
+		return err
+	}
+	return startShellHatch()
+}
+
+// startShellHatch waits for the health check in the image.
+func startShellHatch() error {
+	_, err := box.Run(exec.CommandContext(context.Background(), "docker", "compose", "up",
+		"--detach", "--no-deps", "--wait", "--wait-timeout", "50", "shellhatch"), "")
+	return err
+}
+
+// container is the part of 'docker inspect' that matters here.
+type container struct {
+	Name   string
+	Config struct{ User string }
+	Mounts []struct {
+		Type, Name, Destination string
+		RW                      bool
+	}
+	HostConfig struct {
+		ReadonlyRootfs, Privileged    bool
+		CapAdd, CapDrop, SecurityOpt  []string
+		Memory, PidsLimit             int64
+		PidMode, IpcMode, NetworkMode string
+		PortBindings                  map[string][]struct {
+			HostIP string `json:"HostIp"`
+		}
+		Devices, DeviceRequests, Binds []any
+	}
+}
+
+func inspect(t *testing.T, name string) container {
+	t.Helper()
+	output, err := box.Run(exec.CommandContext(t.Context(), "docker", "inspect", hatchName, boxName), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found []container
+	if err := json.Unmarshal([]byte(output), &found); err != nil {
+		t.Fatal(err)
+	}
+	for _, running := range found {
+		if running.Name == "/"+name {
+			return running
+		}
+	}
+	t.Fatalf("%s does not run", name)
+	return container{}
+}
+
+// V-14: what each container may do is as small as promised.
+func TestContainersAreHardened(t *testing.T) {
+	t.Parallel()
+	for name, user := range map[string]string{hatchName: "65532:65532", boxName: "1000:1000"} {
+		running := inspect(t, name)
+		host := running.HostConfig
+		rights := fmt.Sprint(host.CapDrop, host.CapAdd, host.SecurityOpt, "pid:", host.PidMode, " ipc:", host.IpcMode)
+		if running.Config.User != user || rights != "[ALL] [] [no-new-privileges:true]pid: ipc:private" {
+			t.Errorf("%s: user %s, %s", name, running.Config.User, rights)
+		}
+		if !host.ReadonlyRootfs || host.Privileged || len(host.Devices)+len(host.DeviceRequests) != 0 {
+			t.Errorf("%s has too many rights: %+v", name, host)
+		}
+	}
+}
+
+// V-14: a runaway program cannot take the NAS down with it.
+func TestContainersHaveLimits(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{hatchName, boxName} {
+		if host := inspect(t, name).HostConfig; host.Memory <= 0 || host.PidsLimit <= 0 {
+			t.Errorf("%s: memory limit %d, process limit %d", name, host.Memory, host.PidsLimit)
+		}
+	}
+}
+
+// V-14 and V-25: only named volumes, and none of them in both containers.
+func TestVolumes(t *testing.T) {
+	t.Parallel()
+	expected := map[string]string{
+		hatchName: "volume shellhatch-test_passkey /data true",
+		boxName:   "volume shellhatch-test_home /home/box true, volume shellhatch-test_login /login false",
+	}
+	for name, want := range expected {
+		var mounts []string
+		for _, mount := range inspect(t, name).Mounts {
+			mounts = append(mounts, fmt.Sprint(mount.Type, " ", mount.Name, " ", mount.Destination, " ", mount.RW))
+		}
+		if len(mounts) == 2 && mounts[0] > mounts[1] {
+			mounts[0], mounts[1] = mounts[1], mounts[0]
+		}
+		if got := strings.Join(mounts, ", "); got != want {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+}
+
+// V-14: only ShellHatch has a port, and only on the NAS itself.
+func TestPorts(t *testing.T) {
+	t.Parallel()
+	if ports := inspect(t, boxName).HostConfig.PortBindings; len(ports) != 0 {
+		t.Errorf("the shell box publishes %v", ports)
+	}
+	ports := inspect(t, hatchName).HostConfig.PortBindings
+	if len(ports) != 1 || len(ports["8080/tcp"]) != 1 || ports["8080/tcp"][0].HostIP != "127.0.0.1" {
+		t.Errorf("ShellHatch publishes %v", ports)
+	}
+}
+
+func execute(t *testing.T, name string, arguments ...string) (string, error) {
+	t.Helper()
+	ctx, stop := context.WithTimeout(t.Context(), 20*time.Second)
+	defer stop()
+	command := exec.CommandContext(ctx, "docker", "exec")
+	command.Args = append(append(command.Args, name), arguments...)
+	return box.Run(command, "")
+}
+
+// V-14: an intruder in ShellHatch finds no tools.
+func TestShellHatchHasNoShell(t *testing.T) {
+	t.Parallel()
+	for _, program := range []string{"sh", "/bin/sh", "/bin/busybox", "/bin/bash"} {
+		if output, err := execute(t, hatchName, program, "-c", "echo found"); err == nil {
+			t.Errorf("%s works: %s", program, output)
+		}
+	}
+}
+
+func TestSetupCodeCommand(t *testing.T) {
+	t.Parallel()
+	output, err := execute(t, hatchName, "shellhatch", "setup-code")
+	if err != nil || !strings.Contains(output, "https://shell.example.com/setup") {
+		t.Errorf("output %q, error %v", output, err)
+	}
+}
+
+// V-25 and V-01: the shell box reaches ShellHatch, and is refused everywhere.
+func TestShellBoxIsRefused(t *testing.T) {
+	t.Parallel()
+	for _, path := range []string{"/", "/login", "/setup", "/api/session", "/assets/public/login.js"} {
+		status, err := execute(t, boxName, "curl", "--silent", "--output", "/dev/null",
+			"--write-out", "%{http_code}", "http://shellhatch:8080"+path)
+		if err != nil || (status != "403" && status != "503") {
+			t.Errorf("%s: status %s, error %v", path, status, err)
+		}
+	}
+}
+
+// V-25: nothing of ShellHatch is visible in the shell box.
+func TestShellBoxSeesNothingOfShellHatch(t *testing.T) {
+	t.Parallel()
+	output, err := execute(t, boxName, "sh", "-c", "ls -d /data /run/shellhatch /var/run/docker.sock 2>/dev/null; ps -e")
+	if err != nil || strings.Contains(output, "/data") || strings.Contains(output, "shellhatch") || strings.Contains(output, "docker.sock") {
+		t.Errorf("visible: %s, error %v", output, err)
+	}
+}
+
+// The passkey survives an update, because the server can write to its volume.
+func TestPasskeyVolumeBelongsToServer(t *testing.T) {
+	t.Parallel()
+	owner, err := box.Run(exec.CommandContext(t.Context(), "docker", "run", "--rm", "--volume", "shellhatch-test_passkey:/data:ro",
+		"shellhatch-shellbox:test", "stat", "--format", "%u:%g", "/data"), "")
+	if err != nil || owner != "65532:65532" {
+		t.Errorf("owner %q, error %v", owner, err)
+	}
+}

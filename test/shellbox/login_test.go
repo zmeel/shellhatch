@@ -85,7 +85,7 @@ func TestForwardingIsRefused(t *testing.T) {
 	t.Parallel()
 	client := connect(t)
 	if _, err := client.Dial("tcp", box.Address+":2222"); err == nil {
-		t.Error("forwarding to an box.Address was allowed")
+		t.Error("forwarding to an address was allowed")
 	}
 	if _, err := client.Dial("unix", "/tmp/socket"); err == nil {
 		t.Error("forwarding to a socket was allowed")
@@ -98,7 +98,7 @@ func TestForwardingIsRefused(t *testing.T) {
 // V-25: sshd does not answer on the network that leads outside.
 func TestSSHListensInsideOnly(t *testing.T) {
 	t.Parallel()
-	command := exec.CommandContext(t.Context(), "docker", "inspect", "shellhatch-test-shellbox-1", "--format",
+	command := exec.CommandContext(t.Context(), "docker", "inspect", "shellhatch-test-shellbox", "--format",
 		`{{(index .NetworkSettings.Networks "shellhatch-test_outside").IPAddress}}`)
 	outside, err := box.Run(command, "")
 	if err != nil || outside == "" {
@@ -122,7 +122,7 @@ func TestIncompleteBoxDoesNotStart(t *testing.T) {
 	_, err = box.Run(exec.CommandContext(t.Context(), "docker", "run", "--rm",
 		"--volume", "shellhatch-test_login:/login:ro", "shellhatch-shellbox:test"), "")
 	if err == nil || !strings.Contains(err.Error(), "SHELLBOX_LISTEN_ADDRESS is not set") {
-		t.Errorf("without an box.Address: %v", err)
+		t.Errorf("without an address: %v", err)
 	}
 }
 

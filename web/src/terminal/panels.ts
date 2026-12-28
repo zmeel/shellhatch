@@ -59,7 +59,7 @@ export const panels: Record<string, Panel> = {
     title: "This may not be your shell box",
     paragraphs: [
       "It identified itself with an unexpected key, so you were not asked for your password.",
-      "Did you run `setup-login` again? Then update `SHELLHATCH_SSH_HOST_KEY`. If not, do not continue.",
+      "Did you remove its login volume and run `setup-login` again? Then update `SHELLHATCH_SSH_HOST_KEY`. If not, do not continue.",
     ],
     buttons: [retry, close],
     status: "Not connected",
@@ -67,7 +67,7 @@ export const panels: Record<string, Panel> = {
   unreachable: {
     title: "The shell box does not answer",
     paragraphs: [
-      "Check on your NAS that the `shellbox` container is running. It stops by itself when `setup-login` was never run.",
+      "Check on your NAS that the `shellhatch-shellbox` container is running. It stops by itself when `setup-login` was never run.",
     ],
     buttons: [close, retry],
     status: "Not connected",

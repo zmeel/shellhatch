@@ -1,0 +1,191 @@
+# ShellHatch
+
+A web terminal for one person, on a Synology NAS. You sign in with a passkey and
+get a complete shell in a separate container, the *shell box*. From there you
+connect to your NAS and other servers with `ssh`.
+
+```
+browser → Cloudflare Access → cloudflared on the NAS → ShellHatch → shell box → ssh → your servers
+```
+
+You log in in three steps: Cloudflare Access, your passkey, and the username and
+password of the shell box.
+
+- [Threat model](docs/THREAT_MODEL.md): what can go wrong, and what is done about it
+- [Implementation plan](docs/IMPLEMENTATION_PLAN.md): how it works inside
+
+## What you need
+
+- A Synology NAS with Container Manager, and `cloudflared` running on the NAS itself
+- A domain on Cloudflare, with Zero Trust turned on
+- Bitwarden, or another place for a passkey
+- SSH access to the NAS for the installation, from your own network
+
+## Installation
+
+### 1. Make the images
+
+On GitHub, open **Actions → Publish images → Run workflow**. It runs all checks
+first. Its summary ends with two lines for your `.env` file.
+
+The images are private. Create a
+[personal access token (classic)](https://github.com/settings/tokens) with only the
+`read:packages` permission, then log in on the NAS and paste it as the password:
+
+```bash
+sudo docker login ghcr.io --username YOUR_GITHUB_NAME
+```
+
+### 2. Prepare the folder
+
+Put `compose.yml` and `.env.example` in `/volume1/docker/shellhatch`. Then:
+
+```bash
+cd /volume1/docker/shellhatch && cp .env.example .env
+```
+
+Open `.env` and fill in the two image lines.
+
+### 3. Set the shell box login
+
+```bash
+sudo docker compose run --rm setup-login
+```
+
+Choose a username and a password of at least 12 characters. Use this password
+nowhere else, and do not keep it in the same Bitwarden vault as the passkey. Copy
+the line that starts with `SHELLHATCH_SSH_HOST_KEY=` to `.env`.
+
+### 4. Set up Cloudflare
+
+Protect the address first, and only then connect it to the NAS.
+
+1. **Zero Trust → Access controls → Applications → Create new application →
+   Self-hosted and private.** Add your public hostname, such as
+   `shell.example.com`. Add a policy with the action *Allow* that includes only
+   your own email address.
+2. In the same application, under **Cookie settings**, turn on **HttpOnly**. Leave
+   *SameSite* alone.
+3. Copy the **Application Audience (AUD) Tag** of the application to
+   `SHELLHATCH_ACCESS_AUDIENCE`, and your team domain to
+   `SHELLHATCH_ACCESS_TEAM_DOMAIN`.
+4. In your tunnel, add the public hostname with the service `http://127.0.0.1:8080`.
+5. Fill in the other lines of `.env`: the address, and your email address exactly as
+   you use it at Cloudflare.
+
+### 5. Start
+
+```bash
+sudo docker compose up --detach
+```
+
+```bash
+sudo docker compose ps
+```
+
+ShellHatch must be *healthy*. If it is not, the log says which setting is wrong:
+
+```bash
+sudo docker compose logs shellhatch
+```
+
+### 6. Create your passkey
+
+```bash
+sudo docker exec shellhatch shellhatch setup-code
+```
+
+Open the address it shows, enter the code, create the passkey in Bitwarden, and
+sign in with it once. The code works once, for 15 minutes.
+
+## Before you rely on it
+
+Settings that ShellHatch cannot check for you:
+
+- [ ] Your Cloudflare account and the account you use to sign in at Access are
+      protected with a passkey or hardware key. Whoever controls the Cloudflare
+      account can read everything you type.
+- [ ] Rocket Loader, Email Address Obfuscation, Web Analytics and other Cloudflare
+      features that add scripts to pages are off for this hostname.
+- [ ] Bitwarden locks itself after a short time, and *master password re-prompt* is on
+      for the ShellHatch item.
+- [ ] DSM asks for a second factor when you log in.
+- [ ] A DSM firewall rule lets the ShellHatch container connect only to port 443.
+
+Checks that need your hardware:
+
+- [ ] From another device on your network, `http://NAS-ADDRESS:8080` does not answer,
+      or answers only "ShellHatch only accepts requests that come through Cloudflare
+      Access".
+- [ ] Both containers start with their memory and process limits.
+- [ ] You can reach your servers with `ssh` from the shell box.
+- [ ] Signing in with your phone works, on the phone itself and by QR code. The QR
+      code needs Bluetooth on both devices.
+- [ ] With Bitwarden already unlocked: does it still ask who you are? If it does not,
+      an unlocked vault is enough for the passkey step.
+
+## Using it
+
+| To do | Do this |
+|---|---|
+| Copy | Select text, then Ctrl+C. Without a selection, Ctrl+C stops the running program. |
+| Paste | Ctrl+V. Several lines wait until you press Enter, if the program supports it. The shell does. |
+| Leave the terminal with the keyboard | Ctrl+Shift+Space |
+| Change text size, theme or glass effect | Menu → Settings |
+| Close everything | Menu → Log out |
+
+- A refresh or lost connection does not close your terminals. They wait 15 minutes.
+- You are signed out after 30 minutes without input, and always after 12 hours.
+- Opening a running terminal in another tab or browser asks for your passkey.
+- Programs in `tmux` keep running in the shell box, also after logging out.
+
+The shell box has no `sudo`, and only your home folder and `/tmp` can be written to.
+Your home folder survives updates. Think twice before you put SSH keys there: every
+program you run in the shell box can read them. If you do, use a passphrase.
+
+## When something is wrong
+
+**Lost your passkey.** Get a new setup code, as in step 6. Your old passkey works
+until the new one has signed in. Then it is revoked and all its sessions end.
+
+**Forgot the shell box password.** Run step 3 again. The home folder and the host key
+stay the same.
+
+**"This may not be your shell box."** The shell box has another key than the one in
+`.env`. That is only normal after you removed its login volume and ran `setup-login`
+again. Otherwise something else answers in its place: do not continue.
+
+**"ShellHatch only accepts requests that come through Cloudflare Access."** Check
+the team domain, AUD tag and email address in `.env`. The log says which one failed.
+
+**Who tried to log in?**
+
+```bash
+sudo docker compose logs shellhatch | grep -E "failure|success"
+```
+
+## Updating
+
+Dependabot proposes updates every week. After you merge them, publish new images,
+put the two new lines in `.env`, and run:
+
+```bash
+sudo docker compose up --detach
+```
+
+This closes all terminals. To go back, put the old lines in `.env` again. Do not add
+`--volumes` to `docker compose down`: that deletes your passkey, login and home
+folder.
+
+## Development
+
+You need Go, Node.js 24 and Docker.
+
+| Command | What it does |
+|---|---|
+| `make install` | Installs the locked npm packages |
+| `make -j check` | Tests, linters and vulnerability checks |
+| `make images check-containers` | Builds both images and tests them through `compose.yml` |
+| `make check-browser` | Tests everything in a real browser. Needs `make images` first. |
+
+The rules for the code are in [CLAUDE.md](CLAUDE.md).

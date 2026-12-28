@@ -3,6 +3,8 @@ name: CI
 on:
   push:
   pull_request:
+  # Publishing the images runs these checks first.
+  workflow_call:
   schedule:
     # New vulnerabilities appear without a change in this repository.
     - cron: "23 4 * * 1"
@@ -11,7 +13,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Publishing gets its own group, or a push would cancel it.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -48,7 +51,7 @@ jobs:
         with:
           persist-credentials: false
       - run: make install
-      - run: make check-web audit-web mockup
+      - run: make check-web audit-web pins mockup
 
   limits:
     name: 20-line limit is enforced
@@ -92,5 +95,7 @@ jobs:
             go test -c -tags containers -o /source/bin/ ./test/...
       - run: ../../bin/shellbox.test -test.timeout 2m
         working-directory: test/shellbox
+      - run: ../../bin/compose.test -test.timeout 2m
+        working-directory: test/compose
       - run: ../../bin/browser.test -test.timeout 5m
         working-directory: test/browser
