@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directories: ["/", "/tools"]
+    schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly }
+    ignore:
+      # typescript-eslint supports TypeScript up to 6.0.
+      - dependency-name: typescript
+        versions: [">=6.1"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

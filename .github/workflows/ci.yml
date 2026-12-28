@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # New vulnerabilities appear without a change in this repository.
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # The checkout belongs to another user than the one in the container.
+  GOFLAGS: -buildvcs=false
+
+jobs:
+  go:
+    name: Go (${{ matrix.target }})
+    runs-on: ubuntu-24.04
+    container: golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [check-go, audit-go]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make ${{ matrix.target }}
+
+  web:
+    name: TypeScript
+    runs-on: ubuntu-24.04
+    container: node:24-trixie@sha256:d1ad65ef0c4244223de9fb5fb5752cf756231585484fd1de67e1d66e156ca4c5
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make install
+      - run: make check-web audit-web mockup
+
+  limits:
+    name: 20-line limit is enforced
+    runs-on: ubuntu-24.04
+    container: golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Node.js from the pinned Node image version
+        run: |
+          curl -fsSLo node.tar.xz https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz
+          echo "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17  node.tar.xz" | sha256sum -c -
+          tar -xJf node.tar.xz -C /usr/local --strip-components=1
+          rm node.tar.xz
+      - run: make install limits

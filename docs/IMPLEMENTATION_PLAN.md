@@ -1,23 +1,23 @@
 # ShellHatch implementation plan
 
-Status: **draft, waiting for approval.** Based on the
+Status: **approved on 2026-12-28.** Based on the
 [threat model](THREAT_MODEL.md). IDs such as M-10, V-12, F-6 and R-03 refer to it.
 
 There are two approval moments:
 
-- **Gate A (now):** the threat model and this plan. No code before this.
+- **Gate A (passed):** the threat model and this plan.
 - **Gate B (after step 2):** the static mockup. No real interface before this.
 
-## 1. Decisions needed from you
+## 1. Decisions
 
-| # | Question | Proposal |
+| # | Question | Outcome |
 |---|---|---|
-| D1 | Do you accept the risks in section 10 of the threat model? Most important: **Cloudflare can see your SSH password** (R-01), and someone who steals both cookies can use an open shell until it times out (R-03). | Accept |
-| D2 | When your ShellHatch session **expires** (not logout), what happens to open SSH sessions? | They keep running but are disconnected from the browser. Sign in again with your passkey within 15 minutes to continue. Logout always closes them at once. |
-| D3 | How does the image reach the NAS? | CI builds it and publishes it to GitHub's registry (GHCR) for Intel/AMD and ARM. The compose file refers to it by digest. Alternative: build on the NAS, which is slower and has no provenance. |
-| D4 | Which NAS model and DSM version, and which phone? | Needed for F-1, F-10 and F-12. Does not block steps 1 to 8. |
+| D1 | Accepted risks (threat model, section 10) | Accepted, after reducing R-03: opening a running terminal from another browser or tab asks for the passkey (M-34). |
+| D2 | What happens to SSH sessions when the ShellHatch session **expires**? | Default, not objected to: they stay for 15 minutes. After signing in with the passkey they continue. Logout closes them at once. |
+| D3 | How does the image reach the NAS? | Default, not objected to: CI publishes it to GHCR for Intel/AMD and ARM. The compose file refers to it by digest. |
+| D4 | Which NAS model, DSM version and phone? | **Open.** Needed for step 11 (F-1, F-10, F-12). |
 
-### Defaults I will use unless you object
+### Defaults
 
 | Setting | Default |
 |---|---|
@@ -122,7 +122,7 @@ model where the design changed. "Done when" is the check for that step.
 | **4. Sessions** | Sessions, cookies, timeouts, Origin check, rate limits, login log | V-04, V-06, V-11, V-15 |
 | **5. Passkey** | Admin socket, setup codes, registration, sign-in, recovery, storage | V-05, V-10, V-12 |
 | **6. SSH** | Prompts, host key check, attempt budget, connection. Tested against a real SSH server inside the test. | V-13, V-19, V-22 |
-| **7. Terminals** | WebSocket, attach and detach, scrollback, ownership, limits, heartbeat, logout | V-07, V-08, V-09, V-20, V-21 |
+| **7. Terminals** | WebSocket, attach and detach, scrollback, ownership, reconnect keys, limits, heartbeat, logout | V-07, V-08, V-09, V-20, V-21, V-24 |
 | **8. Container** | Image, compose file for Synology, health check | V-14, V-23 |
 | **9. Login interface** | Sign-in, setup and recovery pages, error messages | Browser tests with a virtual passkey; accessibility checks |
 | **10. Terminal interface** | Tabs, copy and paste, font size, phone layout with extra keys, settings, reconnecting, logout | V-16, V-17, V-18 |
@@ -145,6 +145,10 @@ halfway, the old passkey keeps working.
 
 **Refresh or lost connection.** The page reconnects by itself and gets the recent
 output back. No SSH password is needed within the 15 minutes.
+
+**Opening a running terminal elsewhere.** In another tab, browser or device, the
+page asks for your passkey first. Cookies alone are not enough. Right after
+signing in, that sign-in counts.
 
 **Access expires.** The WebSocket closes. The page says so and offers a button to
 sign in at Cloudflare again. The terminal waits meanwhile.

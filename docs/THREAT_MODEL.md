@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Draft, waiting for approval.** No code exists yet, so every mitigation and test below is planned, not built. |
+| Status | **Approved on 2026-12-28**, including the accepted risks in section 10. Mitigations and tests are built step by step; see the [implementation plan](IMPLEMENTATION_PLAN.md) for progress. |
 | Last changed | 2026-12-28 |
 | Update when | A route, dependency, trust boundary, timeout, stored value or login step changes. The same commit must update this file. |
 
@@ -115,10 +115,11 @@ that is reachable over HTTP, without exception.
 | E3 | `POST /api/setup/*` | Access, Origin, setup code (later its one-time ticket) |
 | E4 | `GET /`, `/assets/app/*`, `GET /api/terminals` | Access, session |
 | E5 | `POST /api/heartbeat`, `POST /api/logout` | Access, session, Origin |
-| E6 | `GET /ws/terminal` (WebSocket upgrade) | Access, session, Origin, ownership |
+| E6 | `GET /ws/terminal` (WebSocket upgrade) | Access, session, Origin. For a running terminal also ownership and a reconnect key or passkey ticket (M-34) |
 | E7 | Admin socket: `shellhatch setup-code`, `shellhatch healthcheck` | Root on the NAS, through `docker exec` |
 | E8 | Environment variables and compose file | Root on the NAS |
 | E9 | Bytes received from sshd | Pinned host key |
+| E10 | `POST /api/confirm/*` (passkey check before opening a running terminal) | Access, session, Origin |
 
 There is no HTTP health endpoint, because it would need an exception to the
 "Access on every request" rule. The container health check uses E7.
@@ -159,7 +160,7 @@ STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nformation disclosure
 | T-02 | S | A forged JWT: other algorithm, `none`, another application's audience, another team, a service token, or an org-wide token. | M | H | M-01 | V-01 | L |
 | T-03 | S | **Stolen Access session**, or the user's mailbox or identity provider is taken over. | M | H | M-05, M-06, M-08, M-32 | V-04, V-05 | L: a passkey and the SSH password are still needed |
 | T-04 | S, E | **Stolen ShellHatch session** on its own. | L | H | M-01, M-05, M-07 | V-01, V-06, V-07 | L: useless without an Access token for the same person |
-| T-05 | S, E | **Both cookies stolen**, for example by an infostealer. The thief can attach to a running shell. | M | H | M-05, M-07, M-18, M-19 | V-06, V-07, V-08, V-09 | M: R-03 |
+| T-05 | S, E | **Both cookies stolen**, for example by an infostealer. The thief tries to attach to a running shell. | M | H | M-05, M-07, M-18, M-19, M-34 | V-06, V-07, V-08, V-09, V-24 | L: R-03 |
 | T-06 | S | Session fixation: the attacker plants a session ID before login. | L | H | M-05 | V-06 | L |
 | T-07 | E | A session outlives the Access token, a timeout, or a revocation in Cloudflare. | M | H | M-07 | V-07 | L: R-09 |
 
@@ -200,8 +201,8 @@ STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nformation disclosure
 | T-23 | S | Malicious output prints a fake login prompt or a misleading link. | M | M | M-16, M-20 | V-17 | M: R-10 |
 | T-24 | T, E | **Poisoned clipboard**: copied text hides an end-of-paste marker, so lines run at once (F-7). | M | H | M-17 | V-18 | L |
 | T-25 | T, E | Pasted lines run at once because the shell does not support bracketed paste. | M | M | M-17 | V-18 | M: R-06 |
-| T-26 | S, E | **Terminal takeover**: attaching to a terminal by guessing its ID, or quietly attaching alongside the user. | L | H | M-06, M-18 | V-04, V-08 | L |
-| T-27 | I | A detached SSH session, still logged in, waits for whoever comes next. | M | H | M-05, M-18, M-19 | V-08, V-09 | L |
+| T-26 | S, E | **Terminal takeover**: attaching to a terminal by guessing its ID, or quietly attaching alongside the user. | L | H | M-06, M-18, M-34 | V-04, V-08, V-24 | L |
+| T-27 | I | A detached SSH session, still logged in, waits for whoever comes next. | M | H | M-05, M-18, M-19, M-34 | V-08, V-09, V-24 | L |
 
 ### Secrets and logs
 
@@ -264,8 +265,9 @@ STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nformation disclosure
 | M-29 | **Few, pinned dependencies.** Lock files with hashes, base images by digest, no npm install scripts, weekly update proposals that a person reviews. |
 | M-30 | **CI.** Tests, linters, govulncheck and npm audit must pass. Actions are pinned by commit, with read-only permissions by default. |
 | M-31 | **Traceable image.** Deployed by digest, with build provenance. |
-| M-32 | **Operator checklist** in the README: hardware-key or passkey MFA on the Cloudflare account and identity provider; Access cookie set to HttpOnly; Cloudflare features that inject scripts turned off for this hostname; short Bitwarden vault timeout and *master password re-prompt* on the ShellHatch item; DSM firewall rule that limits the container to SSH and HTTPS. |
+| M-32 | **Operator checklist** in the README: hardware-key or passkey MFA on the Cloudflare account and identity provider; Access cookie set to HttpOnly; Cloudflare features that inject scripts turned off for this hostname; short Bitwarden vault timeout and *master password re-prompt* on the ShellHatch item; DSM firewall rule that limits the container to SSH and HTTPS; an SSH password used nowhere else and kept outside the Bitwarden vault that holds the passkey; two-factor login in DSM for the same account, because DSM accepts the same password; bracketed paste turned on in the NAS shell. |
 | M-33 | **`Cache-Control: no-store`** on every page and API response. |
+| M-34 | **Cookies alone never open a running terminal.** Attaching also needs one of two secrets that are not cookies. (1) A *reconnect key*: 256 random bits, given to the tab over the WebSocket, replaced at every attach, and kept in that tab's `sessionStorage`. It makes refresh and reconnect work without a prompt. (2) A *passkey ticket*: returned in the response body of a successful passkey check, valid for 2 minutes. Signing in yields one too, so there is no second prompt right after login. The server keeps only hashes. Secrets travel in the first WebSocket message, never in a URL. The terminal list shows only ID and start time, no titles. |
 
 ## 9. Tests
 
@@ -297,21 +299,22 @@ that CI can check that none is missing.
 | V-21 | Oversized messages, slow requests, too many terminals and endless output stay within limits. | Integration |
 | V-22 | The SSH budget stops further tries before the threshold, then recovers. | Unit |
 | V-23 | CI fails on known vulnerabilities, lock file changes that do not match, and unpinned images or actions. Image provenance can be verified. | CI |
+| V-24 | Attaching to a running terminal with valid cookies only is refused. A wrong, replaced or other terminal's reconnect key is refused, and so is an expired or reused passkey ticket. Refresh and reconnect in the same tab need no prompt. | Integration, browser |
 
 ## 10. Accepted risks
 
-**Approving this document means accepting these.** R-01, R-02 and R-03 matter
-most.
+**Accepted by the user on 2026-12-28.** R-01, R-02 and R-07 matter most. R-03 was
+reduced with M-34 before it was accepted.
 
 | ID | Risk | Why it is accepted | What limits it |
 |---|---|---|---|
 | R-01 | **Cloudflare can read everything, including the SSH password**, and could change the page. | It follows from the chosen route. Encrypting in the browser would not help, because Cloudflare also delivers the JavaScript that would do it. | M-32. Alternative: SSH over a VPN. |
 | R-02 | Malware on the client PC controls whatever the user can do while signed in. | No web application can prevent this. | Short timeouts, logout. |
-| R-03 | A thief with both cookies can use an open or detached shell until a timeout. | It follows from reconnecting without the SSH password. | 30 minutes idle, HttpOnly, visible takeover, logout. |
+| R-03 | A thief with both cookies can see that terminals exist, end them, and try SSH passwords within the budget of M-25. A thief who **also** copies the tab's `sessionStorage` can use a running shell until a timeout. | Reconnecting without a prompt needs some secret in the browser. | M-34, 30 minutes idle, HttpOnly, visible takeover, logout. |
 | R-04 | Root on the NAS can do anything, including issue a setup code. | Root already owns everything ShellHatch protects. | – |
 | R-05 | A kernel flaw allows escape. DSM uses old kernels and an old Docker version. | Only Synology can update these. | M-26. Keep DSM updated. |
-| R-06 | Pasted lines run at once in a program without bracketed paste. | Required: no confirmation dialog. | Bracketed paste where supported. |
-| R-07 | The passkey is as safe as the Bitwarden vault. An unlocked vault may be enough to sign in (F-9). ShellHatch only sees the claim "user verified". | One synced passkey without attestation is a requirement. | The SSH password is still needed for a new shell. M-32. |
+| R-06 | Pasted lines run at once in a program without bracketed paste. | Required: no confirmation dialog. | Bracketed paste where supported. The README explains how to turn it on in the NAS shell. |
+| R-07 | The passkey is as safe as the Bitwarden vault. An unlocked vault may be enough to sign in (F-9). ShellHatch only sees the claim "user verified". | One synced passkey without attestation is a requirement. | The SSH password is still needed for a new shell, provided it is not in the same vault. M-32. |
 | R-08 | Copies of the password may stay in process memory for a while. The Go SSH library takes it as a string, which cannot be wiped. | Unavoidable without writing our own SSH code. | No core dumps, non-root, no shell in the image. |
 | R-09 | After a revocation in Cloudflare, an open WebSocket can live up to 3 more minutes. | Closing sooner needs more frequent heartbeats. | M-07. |
 | R-10 | A program on the NAS can print a convincing fake prompt. | Every terminal has this. | M-20. |
@@ -323,3 +326,4 @@ most.
 | Date | Change |
 |---|---|
 | 2026-12-28 | First version, before any code. |
+| 2026-12-28 | Added M-34, V-24 and E10: a running terminal cannot be opened with cookies alone. Reduced T-05 and R-03. Extended M-32. Approved. |
