@@ -210,7 +210,7 @@ If you removed its login volume and ran `setup-login` again, update
 | What | Settled in |
 |---|---|
 | Does Bitwarden really ask who you are when the vault is unlocked? (F-9) | Step 11. Until then we assume it may not. |
-| Do memory and process limits work on your NAS? (F-10) | Step 11 |
+| Does the memory limit work on your NAS? (F-10) | Step 11. The process limit did not, and got a replacement. |
 | Does QR sign-in work with your phone and Bitwarden? (F-12) | Step 11, sooner if you can try it |
 | Do the build tools run on the kernel of your NAS? (F-16) | Step 11 |
 | Does the DSM firewall let the shell box reach other servers and the NAS? | Step 11 |

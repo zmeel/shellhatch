@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -74,6 +75,11 @@ func startShellHatch() error {
 	return err
 }
 
+type ulimit struct {
+	Name       string
+	Hard, Soft int64
+}
+
 // container is the part of 'docker inspect' that matters here.
 type container struct {
 	Name   string
@@ -86,6 +92,7 @@ type container struct {
 		ReadonlyRootfs, Privileged    bool
 		CapAdd, CapDrop, SecurityOpt  []string
 		Memory, PidsLimit             int64
+		Ulimits                       []ulimit
 		PidMode, IpcMode, NetworkMode string
 		PortBindings                  map[string][]struct {
 			HostIP string `json:"HostIp"`
@@ -136,6 +143,23 @@ func TestContainersHaveLimits(t *testing.T) {
 		if host := inspect(t, name).HostConfig; host.Memory <= 0 || host.PidsLimit <= 0 {
 			t.Errorf("%s: memory limit %d, process limit %d", name, host.Memory, host.PidsLimit)
 		}
+	}
+}
+
+// V-14: Synology's kernel ignores the process limit above. This one it does know.
+func TestProcessLimitForOldKernels(t *testing.T) {
+	t.Parallel()
+	for name, want := range map[string]string{
+		hatchName: "[{core 0 0} {nproc 128 128}]", boxName: "[{core 0 0} {nproc 512 512}]",
+	} {
+		limits := inspect(t, name).HostConfig.Ulimits
+		slices.SortFunc(limits, func(a, b ulimit) int { return strings.Compare(a.Name, b.Name) })
+		if got := fmt.Sprint(limits); got != want {
+			t.Errorf("%s: %s", name, got)
+		}
+	}
+	if limit, err := execute(t, boxName, "bash", "-c", "ulimit -u"); err != nil || limit != "512" {
+		t.Errorf("limit in the shell box: %q, error %v", limit, err)
 	}
 }
 

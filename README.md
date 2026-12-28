@@ -153,7 +153,8 @@ Checks that need your hardware:
 - [ ] From another device on your network, `http://NAS-ADDRESS:8080` does not answer,
       or answers only "ShellHatch only accepts requests that come through Cloudflare
       Access".
-- [ ] Both containers start with their memory and process limits.
+- [ ] Both containers start. A warning that the kernel does not support a *PIDs limit*
+      is fine, because there is a second process limit. A warning about memory is not.
 - [ ] You can reach your servers with `ssh` from the shell box.
 - [ ] Signing in with your phone works, on the phone itself and by QR code. The QR
       code needs Bluetooth on both devices.
