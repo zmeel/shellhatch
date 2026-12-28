@@ -22,12 +22,14 @@ RUN chmod 644 /etc/shellbox/sshd_config && chmod 755 /usr/local/bin/setup-login 
 RUN set -eu; \
     mkdir /login /home/box; \
     cp /etc/skel/.bashrc /etc/skel/.profile /home/box/; \
-    chown -R 1000:1000 /home/box; \
+    chown -R 28722:28722 /home/box; \
     chmod 700 /home/box; \
     ln -sf /login/shadow /etc/shadow; \
     ln -sf /login/passwd /etc/passwd
 
 VOLUME ["/login", "/home/box"]
-USER 1000:1000
+# Not the usual 1000: the kernel counts the processes of all containers with the
+# same number together, and a busy one would keep the shell box from starting.
+USER 28722:28722
 EXPOSE 2222
 CMD ["start-shell-box"]

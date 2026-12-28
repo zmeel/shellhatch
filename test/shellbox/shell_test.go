@@ -124,7 +124,7 @@ func TestLoginDataIsProtected(t *testing.T) {
 func TestNoPrivileges(t *testing.T) {
 	t.Parallel()
 	terminal := openShell(t)
-	expectOutput(t, terminal, "id -u", "1000")
+	expectOutput(t, terminal, "id -u", "28722")
 	expectOutput(t, terminal, "grep -E '^Cap(Prm|Eff|Bnd|Amb)' /proc/self/status | tr -d '0\\t\\r\\n' | tr -s ':'", "CapPrm:CapEff:CapBnd:CapAmb:")
 	expectOutput(t, terminal, "grep NoNewPrivs /proc/self/status | tr -dc 0-9", "1")
 	expectOutput(t, terminal, "ls /var/run/docker.sock 2>/dev/null", "")

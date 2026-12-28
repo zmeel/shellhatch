@@ -211,7 +211,9 @@ own network uses the addresses of ShellHatch. Choose others with the last line o
 
 **"ShellHatch cannot reach Cloudflare to check your sign-in."** The DSM firewall may
 block the containers. In **Control Panel → Security → Firewall**, allow the source
-`10.213.76.0` with subnet mask `255.255.255.0`, above any rule that denies access.
+`10.213.76.0` with subnet mask `255.255.255.0`, above any rule that denies access. The
+containers need the ports 53, 443, 2222 (between ShellHatch and the shell box) and
+the SSH ports of your servers, usually 22.
 
 ## Updating
 

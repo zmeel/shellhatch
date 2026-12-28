@@ -46,7 +46,7 @@ write_login() {
     hash=$(printf '%s' "$password" | mkpasswd --method=yescrypt --stdin)
     umask 022
     printf 'root:*:20000::::::\n%s:%s:20000::::::\n' "$username" "$hash" >/login/shadow.new
-    printf 'root:x:0:0:root:/root:/usr/sbin/nologin\n%s:x:1000:1000::/home/box:/bin/bash\n' \
+    printf 'root:x:0:0:root:/root:/usr/sbin/nologin\n%s:x:28722:28722::/home/box:/bin/bash\n' \
         "$username" >/login/passwd.new
     mv /login/shadow.new /login/shadow
     mv /login/passwd.new /login/passwd

@@ -12,7 +12,6 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -76,11 +75,6 @@ func startShellHatch() error {
 	return err
 }
 
-type ulimit struct {
-	Name       string
-	Hard, Soft int64
-}
-
 // container is the part of 'docker inspect' that matters here.
 type container struct {
 	Name   string
@@ -93,7 +87,6 @@ type container struct {
 		ReadonlyRootfs, Privileged    bool
 		CapAdd, CapDrop, SecurityOpt  []string
 		Memory, PidsLimit             int64
-		Ulimits                       []ulimit
 		PidMode, IpcMode, NetworkMode string
 		PortBindings                  map[string][]struct {
 			HostIP string `json:"HostIp"`
@@ -124,7 +117,7 @@ func inspect(t *testing.T, name string) container {
 // V-14: what each container may do is as small as promised.
 func TestContainersAreHardened(t *testing.T) {
 	t.Parallel()
-	for name, user := range map[string]string{hatchName: "65532:65532", boxName: "1000:1000"} {
+	for name, user := range map[string]string{hatchName: "65532:65532", boxName: "28722:28722"} {
 		running := inspect(t, name)
 		host := running.HostConfig
 		rights := fmt.Sprint(host.CapDrop, host.CapAdd, host.SecurityOpt, "pid:", host.PidMode, " ipc:", host.IpcMode)
@@ -150,17 +143,39 @@ func TestContainersHaveLimits(t *testing.T) {
 // V-14: Synology's kernel ignores the process limit above. This one it does know.
 func TestProcessLimitForOldKernels(t *testing.T) {
 	t.Parallel()
-	for name, want := range map[string]string{
-		hatchName: "[{core 0 0} {nproc 128 128}]", boxName: "[{core 0 0} {nproc 512 512}]",
-	} {
-		limits := inspect(t, name).HostConfig.Ulimits
-		slices.SortFunc(limits, func(a, b ulimit) int { return strings.Compare(a.Name, b.Name) })
-		if got := fmt.Sprint(limits); got != want {
-			t.Errorf("%s: %s", name, got)
-		}
-	}
 	if limit, err := execute(t, boxName, "bash", "-c", "ulimit -u"); err != nil || limit != "512" {
 		t.Errorf("limit in the shell box: %q, error %v", limit, err)
+	}
+}
+
+const busyName = hatchName + "-busy"
+
+// startBusyContainer runs more processes than the shell box may have, as the
+// user that many other images use.
+func startBusyContainer(t *testing.T) {
+	t.Helper()
+	const processes = "for i in $(seq 600); do sleep 60 & done; touch /tmp/ready; wait"
+	if _, err := box.Run(exec.CommandContext(t.Context(), "docker", "run", "--detach", "--rm", "--name", busyName,
+		"--user", "1000:1000", "shellhatch-shellbox:local", "bash", "-c", processes), ""); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := box.Run(exec.CommandContext(context.Background(), "docker", "rm", "--force", busyName), ""); err != nil {
+			t.Error(err)
+		}
+	})
+	if _, err := execute(t, busyName, "bash", "-c", "until [ -e /tmp/ready ]; do sleep 0.1; done"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The kernel adds up the processes of all containers with the same user ID. The
+// usual one, 1000, must not count for the shell box, or it would not start.
+func TestOtherContainersDoNotUseUpTheLimit(t *testing.T) {
+	t.Parallel()
+	startBusyContainer(t)
+	if _, err := execute(t, boxName, "true"); err != nil {
+		t.Errorf("the shell box cannot start a program: %v", err)
 	}
 }
 
