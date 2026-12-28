@@ -16,3 +16,8 @@ body {
 .backdrop {
   position: fixed;
 }
+
+/* Has to be on the page before a message appears, but takes no space until then. */
+[role="alert"] {
+  display: contents;
+}
