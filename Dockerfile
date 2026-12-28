@@ -1,6 +1,6 @@
 # ShellHatch itself. The last stage holds one program and nothing else: no
 # shell, no package manager, no tools for whoever breaks in.
-FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS interface
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS interface
 WORKDIR /source/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --ignore-scripts
