@@ -46,14 +46,14 @@ func refuseCode(response http.ResponseWriter, wait time.Duration, cause error) {
 		return
 	}
 	writeError(response, http.StatusForbidden, "wrong_code",
-		"This setup code does not work. It may be mistyped, used before or older than 15 minutes. Get a new one on your NAS.")
+		"This setup code does not work. It may be mistyped, used before or older than 15 minutes. Get a new one on your server.")
 }
 
 func (s *Server) requireTicket(next http.HandlerFunc) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
 		if !s.Codes.Check(readCookie(request, setupCookie)) {
 			writeError(response, http.StatusForbidden, "setup_expired",
-				"The 15 minutes for this setup are over. Get a new setup code on your NAS. Your old passkey still works.")
+				"The 15 minutes for this setup are over. Get a new setup code on your server. Your old passkey still works.")
 			return
 		}
 		next(response, request)

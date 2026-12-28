@@ -67,7 +67,7 @@ export const panels: Record<string, Panel> = {
   unreachable: {
     title: "The shell box does not answer",
     paragraphs: [
-      "Check on your NAS that the `shellhatch-shellbox` container is running. It stops by itself when `setup-login` was never run.",
+      "Check on your server that the `shellhatch-shellbox` container is running. It stops by itself when `setup-login` was never run.",
     ],
     buttons: [close, retry],
     status: "Not connected",
@@ -75,7 +75,7 @@ export const panels: Record<string, Panel> = {
   "too-many-tries": {
     title: "Too many wrong passwords",
     paragraphs: [
-      "This terminal was closed. You can try again. If you forgot the password, set a new one with `setup-login` on your NAS.",
+      "This terminal was closed. You can try again. If you forgot the password, set a new one with `setup-login` on your server.",
     ],
     buttons: [close, retry],
     status: "Not connected",
@@ -106,7 +106,7 @@ export const panels: Record<string, Panel> = {
 export const startPanel: Panel = {
   title: "ShellHatch does not answer",
   paragraphs: [
-    "Check your internet connection, and that the `shellhatch` container is running on your NAS.",
+    "Check your internet connection, and that the `shellhatch` container is running on your server.",
   ],
   buttons: [{ label: "Reload", action: "reload" }],
   status: "Not connected",

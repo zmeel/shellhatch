@@ -12,7 +12,7 @@ unpinned_bases() {
 		grep -vE "^($own_images)$" | grep -vE '@sha256:[0-9a-f]{64}$' || true
 }
 
-# The NAS builds its images itself, so compose.yml may not name any other.
+# Every server builds its images itself, so compose.yml may not name any other.
 foreign_in_compose() {
 	sed -n 's/^ *image: *//p' compose.yml | grep -vE "^($own_images)$" || true
 }

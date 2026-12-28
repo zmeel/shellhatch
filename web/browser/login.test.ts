@@ -27,7 +27,7 @@ test("without the passkey the page says what to do", async () => {
   await page.goto(origin);
   assert.equal(page.url(), `${origin}/login`);
   await page.getByRole("button", { name: "Sign in with passkey" }).click();
-  await page.getByText("Unlock Bitwarden, then try again.").waitFor();
+  await page.getByText("Unlock your password manager, then try again.").waitFor();
   await profile.context.close();
 });
 

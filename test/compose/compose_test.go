@@ -131,7 +131,7 @@ func TestContainersAreHardened(t *testing.T) {
 	}
 }
 
-// V-14: a runaway program cannot take the NAS down with it.
+// V-14: a runaway program cannot take the server down with it.
 func TestContainersHaveLimits(t *testing.T) {
 	t.Parallel()
 	for _, name := range []string{hatchName, boxName} {
@@ -141,7 +141,7 @@ func TestContainersHaveLimits(t *testing.T) {
 	}
 }
 
-// V-14: Synology's kernel ignores the process limit above. This one it does know.
+// V-14: The kernel of a Synology NAS ignores the process limit above. This one it does know.
 func TestProcessLimitForOldKernels(t *testing.T) {
 	t.Parallel()
 	if limit, err := execute(t, boxName, "bash", "-c", "ulimit -u"); err != nil || limit != "512" {
@@ -201,7 +201,7 @@ func TestVolumes(t *testing.T) {
 	}
 }
 
-// V-14: only ShellHatch has a port, and only on the NAS itself.
+// V-14: only ShellHatch has a port, and only on the server itself.
 func TestPorts(t *testing.T) {
 	t.Parallel()
 	if ports := inspect(t, boxName).HostConfig.PortBindings; len(ports) != 0 {
@@ -251,7 +251,7 @@ func TestShellBoxCannotReachShellHatch(t *testing.T) {
 	}
 }
 
-// V-01: cloudflared does reach it, through the port on the NAS itself.
+// V-01: cloudflared does reach it, through the port on the server itself.
 func TestPublishedPortRefusesWithoutAccess(t *testing.T) {
 	t.Parallel()
 	for _, path := range []string{"/", "/login", "/setup", "/api/session", "/assets/public/login.js"} {
@@ -288,7 +288,7 @@ func TestPasskeyVolumeBelongsToServer(t *testing.T) {
 	}
 }
 
-// Docker gives these ranges to other containers. A NAS with enough of them has
+// Docker gives these ranges to other containers. A server with enough of them has
 // no room left there, and ShellHatch would not start.
 func TestDefaultNetworkDoesNotClashWithDocker(t *testing.T) {
 	t.Parallel()

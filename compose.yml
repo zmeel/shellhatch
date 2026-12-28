@@ -1,4 +1,4 @@
-# ShellHatch on a Synology NAS. The README explains each step.
+# ShellHatch and its shell box. The README explains each step.
 # Settings come from a file named .env next to this one; see .env.example.
 name: shellhatch
 
@@ -25,7 +25,7 @@ services:
     user: "65532:65532"
     mem_limit: 256m
     pids_limit: 128
-    # Only cloudflared on the NAS itself may connect.
+    # Only cloudflared on the server itself may connect.
     ports: ["127.0.0.1:${SHELLHATCH_PORT:-8080}:8080"]
     environment:
       SHELLHATCH_ORIGIN: ${SHELLHATCH_ORIGIN:-}
@@ -57,7 +57,7 @@ services:
     hostname: shellbox
     mem_limit: 1g
     pids_limit: 512
-    # Synology's kernel ignores pids_limit, so nproc sets the same limit.
+    # The kernel of a Synology NAS ignores pids_limit, so nproc sets the same limit.
     ulimits: { core: 0, nproc: 512 }
     environment:
       SHELLBOX_LISTEN_ADDRESS: ${SHELLHATCH_NETWORK:-10.213.76}.2

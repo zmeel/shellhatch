@@ -67,7 +67,7 @@ func (s *Server) refuseAccess(response http.ResponseWriter, request *http.Reques
 	s.logRefusal(audit.AccessDenied, request.RemoteAddr, cause.Error())
 	if errors.Is(cause, access.ErrUnavailable) {
 		http.Error(response, "ShellHatch cannot reach Cloudflare to check your sign-in. "+
-			"Check the internet connection of the NAS, then reload this page.", http.StatusServiceUnavailable)
+			"Check the internet connection of your server, then reload this page.", http.StatusServiceUnavailable)
 		return
 	}
 	http.Error(response, "ShellHatch only accepts requests that come through Cloudflare Access. "+

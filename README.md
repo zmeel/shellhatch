@@ -1,59 +1,62 @@
 # ShellHatch
 
-A web terminal for one person, on a Synology NAS. You sign in with a passkey and
-get a complete shell in a separate container, the *shell box*. From there you
-connect to your NAS and other servers with `ssh`.
+A self-hosted web terminal with passkey login, behind Cloudflare Access. You get a
+complete shell in a separate container, the *shell box*. From there you connect to
+your servers with `ssh`. No port has to be open to the internet.
 
-```
-browser → Cloudflare Access → cloudflared on the NAS → ShellHatch → shell box → ssh → your servers
-```
+![The terminal, with two tabs](docs/images/terminal.webp)
 
 You log in in three steps: Cloudflare Access, your passkey, and the username and
-password of the shell box.
+password of the shell box. A hijacked terminal exposes every server with an open
+connection, so security comes first:
+
+- Every request is checked twice: by Cloudflare Access, and by ShellHatch itself.
+- The part that faces the internet has no shell. The part with the shell cannot reach
+  the login.
+- Both containers run without root, on a read-only filesystem.
+- ShellHatch never stores or logs passwords, keystrokes or terminal output.
+
+![The way from browser to server](docs/images/overview.webp)
 
 - [Threat model](docs/THREAT_MODEL.md): what can go wrong, and what is done about it
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md): how it works inside
+- [Security policy](SECURITY.md): how to report a vulnerability
+
+## Is it for you?
+
+- It is for **one person** per installation. There are no user accounts.
+- It works only with **Cloudflare Access**. Cloudflare can read everything that passes,
+  including passwords you type in the terminal. If you do not want that, use SSH over
+  a VPN instead.
+- It is tested on Linux with an Intel or AMD processor. The base images also exist for
+  ARM, such as a Raspberry Pi, but nobody has tried that yet.
 
 ## What you need
 
-- A Synology NAS with Container Manager, and `cloudflared` running on the NAS itself
+- A Linux server with Docker 20.10 or newer and the Compose plugin
+- `cloudflared` running on that server itself, not in a container
 - A domain on Cloudflare, with Zero Trust turned on
-- Bitwarden, or another place for a passkey
-- SSH access to the NAS for the installation, from your own network
+- A password manager that can keep a passkey, such as Bitwarden
+- Another way to log in to the server, such as SSH from your own network
+
+On a Synology NAS, read the [notes for Synology](docs/SYNOLOGY.md) as well.
 
 ## Installation
 
 ### 1. Get the source
 
-The repository is private, so the NAS needs its own key to read it. Log in to the NAS
-with SSH and make one:
+Log in to your server and choose a folder, such as `/opt`:
 
 ```bash
-sudo mkdir -p -m 700 /root/.ssh
+cd /opt
 ```
 
 ```bash
-sudo ssh-keygen -t ed25519 -N "" -C "ShellHatch on the NAS" -f /root/.ssh/shellhatch
+sudo git clone https://github.com/zmeel/shellhatch.git
 ```
 
-```bash
-sudo cat /root/.ssh/shellhatch.pub
-```
-
-On GitHub, open **Settings → Deploy keys → Add deploy key** in this repository and
-paste that line. Leave **Allow write access** off. Then:
-
-```bash
-cd /volume1/docker
-```
-
-```bash
-sudo git clone -c core.sshCommand="ssh -i /root/.ssh/shellhatch -o IdentitiesOnly=yes" git@github.com:zmeel/shellhatch.git
-```
-
-The first time, `ssh` asks if you trust GitHub. Only answer `yes` if it shows
-`SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`, the
-[fingerprint that GitHub publishes](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
+If you use a private copy of this repository, [give the server its own
+key](#a-private-copy) first.
 
 ```bash
 cd shellhatch
@@ -76,9 +79,6 @@ This downloads the build tools, about 200 MB, and needs roughly 2 GB of disk spa
 and 1 GB of free memory. It can take several minutes. Building stops if a download
 is not exactly the version that was tested.
 
-If the NAS does not know `docker compose`, update Container Manager to 24.0.2-1542
-or newer, or write `docker-compose` in every command.
-
 ### 3. Set the shell box login
 
 ```bash
@@ -87,13 +87,13 @@ sudo docker compose run --rm setup-login
 
 Choose a username and a long password, such as five or more random words. The minimum
 is 12 characters. A hostile program in the shell box can copy the hash of this
-password and try to crack it, so never use it anywhere else, such as for DSM or your
-servers. Do not keep it in the same Bitwarden vault as the passkey. Copy
-the line that starts with `SHELLHATCH_SSH_HOST_KEY=` to `.env`.
+password and try to crack it, so never use it anywhere else, such as for your
+servers. Do not keep it in the same password manager as the passkey.
+Copy the line that starts with `SHELLHATCH_SSH_HOST_KEY=` to `.env`.
 
 ### 4. Set up Cloudflare
 
-Protect the address first, and only then connect it to the NAS.
+Protect the address first, and only then connect it to your server.
 
 1. **Zero Trust → Access controls → Applications → Create new application →
    Self-hosted and private.** Add your public hostname, such as
@@ -135,8 +135,14 @@ sudo docker compose logs shellhatch
 sudo docker exec shellhatch shellhatch setup-code
 ```
 
-Open the address it shows, enter the code, create the passkey in Bitwarden, and
+Open the address it shows, enter the code, save the passkey, and
 sign in with it once. The code works once, for 15 minutes.
+
+![Setting up the passkey](docs/images/setup.webp)
+
+From then on you see the login page:
+
+![The login page](docs/images/login.webp)
 
 ## Before you rely on it
 
@@ -147,17 +153,17 @@ Settings that ShellHatch cannot check for you:
       account can read everything you type.
 - [ ] Rocket Loader, Email Address Obfuscation, Web Analytics and other Cloudflare
       features that add scripts to pages are off for this hostname.
-- [ ] Bitwarden locks itself after a short time, and *master password re-prompt* is on
-      for the ShellHatch item.
-- [ ] DSM asks for a second factor when you log in.
-- [ ] Only your own administrator account can write to the shared folder `docker`.
-      Whoever can change the source there decides what the NAS builds and runs.
-- [ ] The DSM firewall lets the ShellHatch container (source `10.213.76.16`, mask
-      `255.255.255.240`) connect only to ports 53 and 443.
+- [ ] Your password manager locks itself after a short time. In Bitwarden, also turn on
+      *master password re-prompt* for the ShellHatch item.
+- [ ] Your server asks for a second factor when you log in, if it can.
+- [ ] Only administrators of your server can write to the folder with the source.
+      Whoever can change it decides what your server builds and runs.
+- [ ] If your server has a firewall for containers, it lets ShellHatch (source
+      `10.213.76.16/28`) connect only to ports 53 and 443.
 
-Checks that need your hardware:
+Checks on your own server and devices:
 
-- [ ] From another device on your network, `http://NAS-ADDRESS:8080` does not answer,
+- [ ] From another device on your network, `http://SERVER-ADDRESS:8080` does not answer,
       or answers only "ShellHatch only accepts requests that come through Cloudflare
       Access".
 - [ ] Both containers start. A warning that the kernel does not support a *PIDs limit*
@@ -165,8 +171,8 @@ Checks that need your hardware:
 - [ ] You can reach your servers with `ssh` from the shell box.
 - [ ] Signing in with your phone works, on the phone itself and by QR code. The QR
       code needs Bluetooth on both devices.
-- [ ] With Bitwarden already unlocked, it still asks for your master password when you
-      sign in. If it does not, an unlocked vault is enough for the passkey step.
+- [ ] With your password manager already unlocked, it still asks for its password,
+      your fingerprint or your face when you sign in. If it does not, an unlocked vault is enough for the passkey step.
 
 ## Using it
 
@@ -178,7 +184,13 @@ Checks that need your hardware:
 | Change text size, theme or glass effect | Menu → Settings |
 | Close everything | Menu → Log out |
 
-- On a server with an older bash, such as a Synology NAS, pasted lines run at once.
+![The settings](docs/images/settings.webp)
+
+It also works on a phone, with extra keys below the terminal:
+
+![ShellHatch on a phone](docs/images/phone.webp)
+
+- On a server with an older bash, pasted lines run at once.
   Run this there once and log in again (needs bash 4.4 or newer):
   `echo 'set enable-bracketed-paste on' >> ~/.inputrc`
 - A refresh or lost connection does not close your terminals. They wait 15 minutes.
@@ -212,17 +224,16 @@ sudo docker compose logs shellhatch | grep -E "failure|success"
 ```
 
 **Building fails.** Run the command again if a download failed. If it stops at `npm`
-or `node`, the kernel of your NAS may be too old for the build tools.
+or `node`, the kernel of your server may be too old for the build tools.
 
 **"Pool overlaps with other one on this address space."** Another container or your
 own network uses the addresses of ShellHatch. Choose others with the last line of
 `.env`, such as `SHELLHATCH_NETWORK=10.99.12`.
 
-**"ShellHatch cannot reach Cloudflare to check your sign-in."** The DSM firewall may
-block the containers. In **Control Panel → Security → Firewall**, allow the source
-`10.213.76.0` with subnet mask `255.255.255.0`, above any rule that denies access. The
-containers need the ports 53, 443, 2222 (between ShellHatch and the shell box) and
-the SSH ports of your servers, usually 22.
+**"ShellHatch cannot reach Cloudflare to check your sign-in."** A firewall on your
+server may block the containers. They use the addresses `10.213.76.0/24` and need the
+ports 53, 443, 2222 (between ShellHatch and the shell box) and the SSH ports of your
+servers, usually 22.
 
 ## Updating
 
@@ -230,7 +241,7 @@ Dependabot proposes updates every week. Merge them on GitHub, wait until the lat
 commit has a green check mark, and then:
 
 ```bash
-cd /volume1/docker/shellhatch
+cd /opt/shellhatch
 ```
 
 ```bash
@@ -270,12 +281,12 @@ sudo docker image prune
 ### Updating from ShellHatch itself
 
 Updating over SSH from your own network is safer. From here, you type the `sudo`
-password of your NAS in the shell box, where a hostile program could read it (R-14 in
+password of your server in the shell box, where a hostile program could read it (R-14 in
 the [threat model](docs/THREAT_MODEL.md)).
 
-You can also log in to the NAS from the shell box and update there. Build first, as
+You can also log in to that server from the shell box and update there. Build first, as
 above. The restart then closes your own terminal, and a normal `up` would stop halfway
-and leave ShellHatch off. This command continues on the NAS without you. Run it in the
+and leave ShellHatch off. This command continues on the server without you. Run it in the
 ShellHatch folder, and only after a build without errors:
 
 ```bash
@@ -283,11 +294,44 @@ sudo sh -c 'nohup docker compose up --detach > /root/shellhatch-update.log 2>&1 
 ```
 
 Wait a minute, refresh the page and sign in again. If ShellHatch does not come back, you
-need another way to reach the NAS, such as SSH at home. The log says what went wrong:
+need another way to reach the server, such as SSH at home. The log says what went wrong:
 
 ```bash
 sudo cat /root/shellhatch-update.log
 ```
+
+## A private copy
+
+Your server needs its own key to read a private repository. Make one:
+
+```bash
+sudo mkdir -p -m 700 /root/.ssh
+```
+
+```bash
+sudo ssh-keygen -t ed25519 -N "" -C "ShellHatch" -f /root/.ssh/shellhatch
+```
+
+```bash
+sudo cat /root/.ssh/shellhatch.pub
+```
+
+On GitHub, open **Settings → Deploy keys → Add deploy key** in your copy and
+paste that line. Leave **Allow write access** off. Then:
+
+```bash
+cd /opt
+```
+
+```bash
+sudo git clone -c core.sshCommand="ssh -i /root/.ssh/shellhatch -o IdentitiesOnly=yes" git@github.com:YOUR-NAME/shellhatch.git
+```
+
+The first time, `ssh` asks if you trust GitHub. Only answer `yes` if it shows
+`SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`, the
+[fingerprint that GitHub publishes](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
+
+Then continue with the installation. Updating works the same.
 
 ## Development
 
@@ -301,3 +345,7 @@ You need Go, Node.js 24 and Docker.
 | `make check-browser` | Tests everything in a real browser. Needs `make images` first. |
 
 The rules for the code are in [CLAUDE.md](CLAUDE.md).
+
+## License
+
+[MIT](LICENSE)

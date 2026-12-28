@@ -41,12 +41,12 @@ function toAnswer(credential: Credential | null): unknown {
 
 const browserMessages: Record<string, string> = {
   NotAllowedError:
-    "No passkey was used. The request was cancelled or took too long. Unlock Bitwarden, then try again.",
+    "No passkey was used. The request was cancelled or took too long. Unlock your password manager, then try again.",
   AbortError: "The passkey request was stopped. Try again.",
   SecurityError:
-    "This address does not match the ShellHatch settings. Check SHELLHATCH_ORIGIN and SHELLHATCH_RP_ID on your NAS.",
+    "This address does not match the ShellHatch settings. Check SHELLHATCH_ORIGIN and SHELLHATCH_RP_ID on your server.",
   NotSupportedError:
-    "This device cannot create or use the right kind of passkey. Try Bitwarden or your phone.",
+    "This device cannot create or use the right kind of passkey. Try a password manager, such as Bitwarden, or your phone.",
   InvalidStateError: "This passkey already exists on this device. Remove the old one, then try again.",
 };
 

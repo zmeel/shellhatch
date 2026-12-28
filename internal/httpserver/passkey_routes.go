@@ -89,7 +89,7 @@ func (s *Server) refusePasskey(response http.ResponseWriter, cause error) {
 	switch {
 	case errors.Is(cause, passkey.ErrNoPasskey):
 		writeError(response, http.StatusConflict, "no_passkey",
-			"No passkey has been set up yet. Get a setup code on your NAS, then choose \"Set up passkey\".")
+			"No passkey has been set up yet. Get a setup code on your server, then choose \"Set up passkey\".")
 	case errors.Is(cause, passkey.ErrExpired):
 		writeError(response, http.StatusConflict, "expired", "This took too long or was already used. Try again.")
 	case errors.Is(cause, passkey.ErrRefused):
@@ -98,6 +98,6 @@ func (s *Server) refusePasskey(response http.ResponseWriter, cause error) {
 	default:
 		s.Log.Problem("passkey request failed", cause)
 		writeError(response, http.StatusInternalServerError, "server",
-			"ShellHatch could not finish this. Look in its log on the NAS for the cause.")
+			"ShellHatch could not finish this. Look in its log on your server for the cause.")
 	}
 }

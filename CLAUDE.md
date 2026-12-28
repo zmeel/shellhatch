@@ -1,6 +1,7 @@
 # ShellHatch: rules for every session
 
-ShellHatch is a web terminal, running on a Synology NAS. It leads to a *shell
+ShellHatch is a web terminal for a Linux server with Docker, such as a Synology
+NAS. Nothing may depend on Synology alone. It leads to a *shell
 box*: a separate container with a complete shell, from which the user connects
 with `ssh` to other servers. One user. A hijacked terminal exposes every server
 with an open connection, so security comes before convenience, and convenience
@@ -82,7 +83,7 @@ Browser
 
 Containers (both)
 - Non-root, read-only filesystem, all capabilities dropped, `no-new-privileges`,
-  no `docker.sock`, no NAS folders. Named volumes only: passkey, shell box login,
+  no `docker.sock`, no host folders. Named volumes only: passkey, shell box login,
   shell box home. Only ShellHatch has a port, on `127.0.0.1`.
 
 ## Visual style

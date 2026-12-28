@@ -3,6 +3,9 @@
 Status: **approved on 2026-12-28**, including the shell box and the mockup. Based on the
 [threat model](THREAT_MODEL.md). IDs such as M-10, V-12, F-6 and R-03 refer to it.
 
+ShellHatch was first built for one Synology NAS, and this plan still tells that story.
+It runs on any Linux server with Docker: read "the NAS" as "your server" (D8).
+
 There are two approval moments:
 
 - **Gate A (passed):** the threat model and this plan.
@@ -43,10 +46,11 @@ It has two limits, both because of the container rules in the original request:
 | D1 | Accepted risks (threat model, section 10) | Accepted, after reducing R-03: opening a running terminal from another browser or tab asks for the passkey (M-34). |
 | D2 | What happens to open terminals when the ShellHatch session **expires**? | Default, not objected to: they stay for 15 minutes. After signing in with the passkey they continue. Logout closes them at once. |
 | D3 | How do the images reach the NAS? | The NAS builds both from source, with `docker compose build`. It gets the source with `git`, using a read-only deploy key. No registry and no GitHub token on the NAS. This replaces the earlier default, images published by CI. |
-| D4 | Which NAS model, DSM version and phone? | **Open.** Needed for step 11 (F-1, F-10, F-12). |
+| D4 | Which NAS model, DSM version and phone? | **Open**, but no longer blocking: ShellHatch runs on it, and signing in works on a PC and an iPhone. |
 | D5 | One or two containers? | Two, with a complete shell in the shell box. |
 | D6 | What does the shell box remember? | The whole home folder, including known servers, history and settings. No SSH keys by default. |
 | D7 | Which servers can it reach? | Any server (R-15). |
+| D8 | Only for a Synology NAS? | No, for any Linux server with Docker. What only matters for Synology is in its [own guide](SYNOLOGY.md). Still one user per installation, and always behind Cloudflare Access. |
 
 ### Defaults
 

@@ -40,7 +40,7 @@ web:
 install:
 	cd web && npm ci
 
-# In the same way as on the NAS.
+# In the same way as on the server.
 images:
 	docker compose build
 

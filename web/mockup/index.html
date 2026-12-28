@@ -114,13 +114,13 @@
           </h1>
 
           <div class="login-form" data-screens="login login-problem">
-            <p class="muted">Use the passkey you saved in Bitwarden.</p>
+            <p class="muted">Use the passkey you saved for ShellHatch.</p>
           </div>
           <p class="message" role="alert" data-screens="login-problem">
             <svg class="icon" aria-hidden="true"><use href="#i-alert" /></svg>
             <span>
-              No passkey was used. The request was cancelled or took too long. Unlock Bitwarden, then
-              try again.
+              No passkey was used. The request was cancelled or took too long. Unlock your
+              password manager, then try again.
             </span>
           </p>
           <button type="button" class="button button-main" data-screens="login login-problem">
@@ -138,7 +138,7 @@
           <form class="login-form" data-screens="setup" id="setup-form">
             <h2>Set up your passkey</h2>
             <p class="muted" id="setup-help">
-              Get a setup code on your NAS. It works once, for 15 minutes.
+              Get a setup code on your server. It works once, for 15 minutes.
               <code class="command">sudo docker exec shellhatch shellhatch setup-code</code>
             </p>
             <label for="setup-code">Setup code</label>

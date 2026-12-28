@@ -82,5 +82,5 @@ export function readText(answer: unknown, name: string): string {
 }
 
 function fallbackMessage(status: number): string {
-  return `ShellHatch answered with error ${String(status)}. Check that it is running on your NAS, then reload this page.`;
+  return `ShellHatch answered with error ${String(status)}. Check that it is running on your server, then reload this page.`;
 }
