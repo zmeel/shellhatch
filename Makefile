@@ -40,9 +40,9 @@ web:
 install:
 	cd web && npm ci
 
+# In the same way as on the NAS.
 images:
-	docker build --tag shellhatch-shellbox:test shellbox
-	docker build --tag shellhatch:test .
+	docker compose build
 
 # Needs Docker and the images. Everything else runs without Docker.
 check-containers:

@@ -222,7 +222,7 @@ func TestShellBoxSeesNothingOfShellHatch(t *testing.T) {
 func TestPasskeyVolumeBelongsToServer(t *testing.T) {
 	t.Parallel()
 	owner, err := box.Run(exec.CommandContext(t.Context(), "docker", "run", "--rm", "--volume", "shellhatch-test_passkey:/data:ro",
-		"shellhatch-shellbox:test", "stat", "--format", "%u:%g", "/data"), "")
+		"shellhatch-shellbox:local", "stat", "--format", "%u:%g", "/data"), "")
 	if err != nil || owner != "65532:65532" {
 		t.Errorf("owner %q, error %v", owner, err)
 	}

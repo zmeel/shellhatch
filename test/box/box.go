@@ -30,7 +30,6 @@ const (
 // installation on the same machine.
 var environment = []string{
 	"COMPOSE_PROJECT_NAME=shellhatch-test",
-	"SHELLHATCH_IMAGE=shellhatch:test", "SHELLBOX_IMAGE=shellhatch-shellbox:test",
 	"SHELLBOX_ADDRESS=" + Address, "SHELLBOX_SUBNET=10.213.77.0/28",
 }
 

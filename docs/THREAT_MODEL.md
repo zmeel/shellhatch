@@ -116,7 +116,7 @@ flowchart LR
 | TB3 loopback to container | F4 | Plain HTTP. Any local process can connect, and on Synology's Docker possibly the LAN too (T-13). |
 | TB4 ShellHatch to its surroundings | F6, F7, F8 | The shell box is identified only by its pinned key. |
 | TB5 terminal output to browser | F5 | Output is untrusted data that a complex parser interprets. |
-| TB6 build pipeline to images | – | Whatever is built is what gets full trust. |
+| TB6 source code to images, built on the NAS | – | Whatever is built is what gets full trust. |
 | TB7 shell box to its surroundings | F6, F10, F11 | It runs whatever the user starts, so nothing inside it is trusted by ShellHatch. |
 
 The shell box login travels F2 → F3 → F4 → F5 → F6. It is never written anywhere
@@ -137,7 +137,7 @@ that is reachable over HTTP, without exception.
 | E5 | `POST /api/heartbeat`, `POST /api/logout` | Access, session, Origin |
 | E6 | `GET /ws/terminal` (WebSocket upgrade) | Access, session, Origin. For a running terminal also ownership and a reconnect key or passkey ticket (M-34) |
 | E7 | Admin socket: `shellhatch setup-code`, `shellhatch healthcheck` | Root on the NAS, through `docker exec`. The shell box cannot reach it. |
-| E8 | Environment variables and compose file | Root on the NAS |
+| E8 | Environment variables, compose file and source code on the NAS | Root on the NAS, and whoever can write to that shared folder |
 | E9 | Bytes received from the shell box | Pinned host key |
 | E10 | `POST /api/confirm/*` (passkey check before opening a running terminal) | Access, session, Origin |
 | E11 | SSH port of the shell box | Only on the internal network with ShellHatch; username and password |
@@ -165,9 +165,10 @@ the [implementation plan](IMPLEMENTATION_PLAN.md).
 | F-10 | A CPU limit in compose can fail on DSM kernels ("NanoCPUs can not be set"), while a memory limit works. Reported by users. | **Unconfirmed** for your model, as is `pids_limit` | No CPU limit by default. Test both on the NAS. |
 | F-11 | By default, OpenSSH in Debian 13 blocks an address after repeated failed logins. All ShellHatch logins share one address. With that setting off, the right password still worked after 12 wrong ones. | Tested in a prototype | Off in the shell box. M-25 does the limiting. |
 | F-12 | Signing in on a PC by scanning a QR code with a phone that uses Bitwarden works on Android 14+, by user reports. No confirmation found for iPhone. | **Unconfirmed** | Test with your phone. Needs Bluetooth on both devices. |
-| F-13 | Standard OpenSSH works in a container that is non-root, read-only, without any capability and with `no-new-privileges`. The home folder is writable; system files, password hash and host key are not. Without a configured login, sshd refuses to start. | Tested in a prototype on Docker 29, not yet on Synology's version | The shell box follows the same container rules as ShellHatch. |
+| F-13 | Standard OpenSSH works in a container that is non-root, read-only, without any capability and with `no-new-privileges`. The home folder is writable; system files, password hash and host key are not. Without a configured login, sshd refuses to start. | Tested with the real containers on Docker 20.10.23, 24.0.2 and 29, but not yet on the kernel of DSM | The shell box follows the same container rules as ShellHatch. |
 | F-14 | That prototype is a complete shell: Ctrl+C, job control, tab completion, resizing, tmux, editors, and `ssh` to another server. bash 5.2 has bracketed paste on by default, and pasted lines waited for Enter. | Tested in the prototype | R-06 no longer applies to the shell box itself. |
-| F-15 | GitHub offers signed build attestations for private repositories only with [Enterprise Cloud](https://docs.github.com/en/enterprise-cloud@latest/actions/concepts/security/artifact-attestations). | Documented | M-31 relies on digests, not on attestations. |
+| F-15 | GitHub offers signed build attestations for private repositories only with [Enterprise Cloud](https://docs.github.com/en/enterprise-cloud@latest/actions/concepts/security/artifact-attestations). | Documented | M-31 relies on pinned hashes, not on attestations. |
+| F-16 | Both images build with Docker 20.10.23 and 24.0.2, with Compose 2.9.0 and 2.20.1, and also without BuildKit. File permissions of the unpacked source do not matter. | Tested on those versions, but on a newer kernel than DSM has | The NAS can build its own images. The Dockerfiles avoid newer options. |
 
 ## 7. Threats
 
@@ -266,7 +267,8 @@ STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nformation disclosure
 | T-35 | E | **Container escape** after ShellHatch is compromised, or by a program in the shell box. | L | H | M-26, M-27 | V-14 | M: R-05 |
 | T-36 | I, E | A compromised ShellHatch process steals the next password typed, or attacks the LAN from inside. | L | H | M-26, M-29, M-32, M-35 | V-14, V-23, V-25 | M: R-11 |
 | T-37 | T, E | **Supply chain attack**: a malicious Go module, npm package, base image or CI action. | M | H | M-29, M-30 | V-23 | M: R-11 |
-| T-38 | T | The image on the NAS is not the image CI built. | L | H | M-31 | V-23 | L |
+| T-38 | T | The NAS builds something else than the code CI checked. | L | H | M-29, M-31, M-32 | V-23 | L |
+| T-47 | T, E | **Hostile build tool**: while building, a dependency runs its code on the NAS instead of at GitHub. | L | H | M-29, M-31 | V-23 | M: R-17 |
 
 ## 8. Mitigations
 
@@ -302,8 +304,8 @@ STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nformation disclosure
 | M-28 | **Fixed SSH target**: the shell box, from the configuration. The browser cannot influence it. |
 | M-29 | **Few, pinned dependencies.** Lock files with hashes, base images by digest, no npm install scripts, weekly update proposals that a person reviews. |
 | M-30 | **CI.** Tests, linters, govulncheck and npm audit must pass. Actions are pinned by commit, with read-only permissions by default. |
-| M-31 | **Traceable images.** Both are deployed by digest. The *Publish images* workflow is started by hand, runs all checks first, and shows the digests of that commit. |
-| M-32 | **Operator checklist** in the README: hardware-key or passkey MFA on the Cloudflare account and identity provider; Access cookie set to HttpOnly; Cloudflare features that inject scripts turned off for this hostname; short Bitwarden vault timeout and *master password re-prompt* on the ShellHatch item; DSM firewall rule that limits the ShellHatch container to HTTPS; a shell box password used nowhere else and kept outside the Bitwarden vault that holds the passkey; two-factor login in DSM, because Cloudflare could see a NAS password typed in the terminal. |
+| M-31 | **Built from checked source.** The NAS builds both images from a commit that passed CI. The base images, npm packages, Go modules and Debian snapshot are fixed, so the NAS uses what CI tested. No ready-made image is ever fetched in their place. `.env` stays out of the build. |
+| M-32 | **Operator checklist** in the README: hardware-key or passkey MFA on the Cloudflare account and identity provider; Access cookie set to HttpOnly; Cloudflare features that inject scripts turned off for this hostname; short Bitwarden vault timeout and *master password re-prompt* on the ShellHatch item; DSM firewall rule that limits the ShellHatch container to HTTPS; a shell box password used nowhere else and kept outside the Bitwarden vault that holds the passkey; two-factor login in DSM, because Cloudflare could see a NAS password typed in the terminal; no write access for others to the shared folder with the source. |
 | M-33 | **`Cache-Control: no-store`** on every page and API response. |
 | M-34 | **Cookies alone never open a running terminal.** Attaching also needs one of two secrets that are not cookies. (1) A *reconnect key*: 256 random bits, given to the tab over the WebSocket, replaced at every attach, and kept in that tab's `sessionStorage`. The old key works until the page confirms that it stored the new one. It makes refresh and reconnect work without a prompt. (2) A *passkey ticket*: returned in the response body of a successful passkey check, valid for 2 minutes in that session only, and usable once per terminal. Signing in yields one too, so there is no second prompt right after login; the login page hands it over through `sessionStorage`, and the terminal page removes it at once. The server keeps only hashes. Secrets travel in the first WebSocket message, never in a URL. The terminal list shows only ID and start time, no titles. |
 | M-35 | **Two separate containers.** The shell box has no volume, socket or process in common with ShellHatch. All it can reach of ShellHatch is the HTTP port, where it is refused without an Access JWT like anyone else. |
@@ -341,7 +343,7 @@ that CI can check that none is missing.
 | V-20 | A full login with marker values for every secret. None appears in the logs. Login success and failure do appear. Line breaks are escaped. | Integration |
 | V-21 | Oversized messages, slow requests, too many terminals and endless output stay within limits. | Integration |
 | V-22 | The attempt budget stops further tries, then recovers. After many failures the right password still works. | Unit, integration |
-| V-23 | CI fails on known vulnerabilities, lock file changes that do not match, and unpinned images or actions. The deployed digests match a CI run. | CI |
+| V-23 | CI fails on known vulnerabilities, lock file changes that do not match, unpinned images or actions, and a compose file that names an image we do not build. CI builds with the same command as the NAS. | CI |
 | V-24 | Attaching to a running terminal with valid cookies only is refused. A wrong, replaced or other terminal's reconnect key is refused, and so is an expired or reused passkey ticket. Refresh and reconnect in the same tab need no prompt. | Integration, browser |
 | V-25 | From inside the shell box: ShellHatch refuses every request, and its passkey volume and admin socket are not there. From another container or the host network, the SSH port is closed. Forwarding is refused. | Integration, on the compose file |
 | V-26 | From the shell, changing the password hash, host key or sshd settings fails. Without a login, the shell box does not start. | Integration |
@@ -371,6 +373,7 @@ R-16 came with the shell box. R-01, R-02, R-07 and R-14 matter most.
 | R-14 | A hostile program that the user runs in the shell box can read what is typed there and use open connections. | A full shell can run anything. | M-39, M-35: it cannot reach the login. |
 | R-15 | The shell box can reach any server on the LAN and the internet. | Required for free use of `ssh`. | It has no rights there without a password. A firewall rule can limit it. |
 | R-16 | Programs in tmux or started with `nohup` survive logout, until the shell box restarts. | Part of a complete shell. Getting back to them needs the full login. | M-39. |
+| R-17 | Build tools run on the NAS as root in a temporary container, with network access and without the limits of M-26. | Follows from building on the NAS. Before that, they ran at GitHub. | M-29: everything is pinned and runs in CI first. Building happens only when updating, and no secret is part of it. |
 
 ## 11. Change log
 
@@ -380,3 +383,4 @@ R-16 came with the shell box. R-01, R-02, R-07 and R-14 matter most.
 | 2026-12-28 | Added M-34, V-24 and E10: a running terminal cannot be opened with cookies alone. Reduced T-05 and R-03. Extended M-32. Approved. |
 | 2026-12-28 | **Shell box.** The login leads to a separate container with a complete shell instead of the NAS. Added T-39 to T-46, M-35 to M-39, V-25 to V-28, R-13 to R-16, F-13 to F-15. Changed R-01, R-05, R-06, M-25 to M-28, M-31. Approved. |
 | 2026-12-28 | Built the terminals and the interface. Made M-05, M-20, M-24, M-31 and M-34 more precise. Settled F-6. Final review: the page now also locks without a connection (M-20), and catches clipboard text from phone keyboards (M-17). No new routes, stored values on the server, or risks. |
+| 2026-12-28 | **The NAS builds the images itself**, instead of downloading published ones. Changed TB6, E8, T-38, M-31, M-32 and V-23. Added T-47, F-16 and R-17. |

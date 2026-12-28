@@ -42,7 +42,7 @@ It has two limits, both because of the container rules in the original request:
 |---|---|---|
 | D1 | Accepted risks (threat model, section 10) | Accepted, after reducing R-03: opening a running terminal from another browser or tab asks for the passkey (M-34). |
 | D2 | What happens to open terminals when the ShellHatch session **expires**? | Default, not objected to: they stay for 15 minutes. After signing in with the passkey they continue. Logout closes them at once. |
-| D3 | How do the images reach the NAS? | Default, not objected to: CI publishes them to GHCR for Intel/AMD and ARM. The compose file refers to them by digest. If the images are private, the NAS needs a read-only GitHub token to download them. |
+| D3 | How do the images reach the NAS? | The NAS builds both from source, with `docker compose build`. No registry and no GitHub token on the NAS. This replaces the earlier default, images published by CI. |
 | D4 | Which NAS model, DSM version and phone? | **Open.** Needed for step 11 (F-1, F-10, F-12). |
 | D5 | One or two containers? | Two, with a complete shell in the shell box. |
 | D6 | What does the shell box remember? | The whole home folder, including known servers, history and settings. No SSH keys by default. |
@@ -212,5 +212,5 @@ If you removed its login volume and ran `setup-login` again, update
 | Does Bitwarden really ask who you are when the vault is unlocked? (F-9) | Step 11. Until then we assume it may not. |
 | Do memory and process limits work on your NAS? (F-10) | Step 11 |
 | Does QR sign-in work with your phone and Bitwarden? (F-12) | Step 11, sooner if you can try it |
-| Does the shell box work on Synology's older Docker version? (F-13) | Step 11, sooner if you can try the image after step 6 |
+| Do the build tools run on the kernel of your NAS? (F-16) | Step 11 |
 | Does the DSM firewall let the shell box reach other servers and the NAS? | Step 11 |

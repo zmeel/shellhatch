@@ -115,12 +115,12 @@ func TestSSHListensInsideOnly(t *testing.T) {
 func TestIncompleteBoxDoesNotStart(t *testing.T) {
 	t.Parallel()
 	_, err := box.Run(exec.CommandContext(t.Context(), "docker", "run", "--rm",
-		"--env", "SHELLBOX_LISTEN_ADDRESS=127.0.0.1", "shellhatch-shellbox:test"), "")
+		"--env", "SHELLBOX_LISTEN_ADDRESS=127.0.0.1", "shellhatch-shellbox:local"), "")
 	if err == nil || !strings.Contains(err.Error(), "no login yet") {
 		t.Errorf("without a login: %v", err)
 	}
 	_, err = box.Run(exec.CommandContext(t.Context(), "docker", "run", "--rm",
-		"--volume", "shellhatch-test_login:/login:ro", "shellhatch-shellbox:test"), "")
+		"--volume", "shellhatch-test_login:/login:ro", "shellhatch-shellbox:local"), "")
 	if err == nil || !strings.Contains(err.Error(), "SHELLBOX_LISTEN_ADDRESS is not set") {
 		t.Errorf("without an address: %v", err)
 	}

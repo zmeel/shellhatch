@@ -18,7 +18,10 @@ services:
   shellhatch:
     <<: *hardening
     container_name: ${COMPOSE_PROJECT_NAME:-shellhatch}
-    image: ${SHELLHATCH_IMAGE:?is missing in the .env file}
+    build: .
+    image: shellhatch:local
+    # The images are built here. Never run one that somebody else made.
+    pull_policy: never
     user: "65532:65532"
     mem_limit: 256m
     pids_limit: 128
@@ -43,7 +46,9 @@ services:
   shellbox:
     <<: *hardening
     container_name: ${COMPOSE_PROJECT_NAME:-shellhatch}-shellbox
-    image: ${SHELLBOX_IMAGE:?is missing in the .env file}
+    build: shellbox
+    image: shellhatch-shellbox:local
+    pull_policy: never
     hostname: shellbox
     mem_limit: 1g
     pids_limit: 512
@@ -60,7 +65,8 @@ services:
   setup-login:
     <<: *hardening
     profiles: [setup]
-    image: ${SHELLBOX_IMAGE:?is missing in the .env file}
+    image: shellhatch-shellbox:local
+    pull_policy: never
     restart: "no"
     command: setup-login
     user: "0:0"

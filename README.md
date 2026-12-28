@@ -23,28 +23,35 @@ password of the shell box.
 
 ## Installation
 
-### 1. Make the images
+### 1. Put the source on the NAS
 
-On GitHub, open **Actions → Publish images → Run workflow**. It runs all checks
-first. Its summary ends with two lines for your `.env` file.
+1. On GitHub, check that the latest commit has a green check mark. Then choose
+   **Code → Download ZIP**.
+2. In File Station, upload the ZIP file to the shared folder `docker` and extract it
+   there.
+3. Rename the extracted folder to `shellhatch`.
 
-The images are private. Create a
-[personal access token (classic)](https://github.com/settings/tokens) with only the
-`read:packages` permission, then log in on the NAS and paste it as the password:
-
-```bash
-sudo docker login ghcr.io --username YOUR_GITHUB_NAME
-```
-
-### 2. Prepare the folder
-
-Put `compose.yml` and `.env.example` in `/volume1/docker/shellhatch`. Then:
+Then log in to the NAS with SSH and make the settings file:
 
 ```bash
 cd /volume1/docker/shellhatch && cp .env.example .env
 ```
 
-Open `.env` and fill in the two image lines.
+All commands below run in this folder. The next steps tell you what to put in `.env`.
+You can edit it with `vi .env`.
+
+### 2. Build the images
+
+```bash
+sudo docker compose build
+```
+
+This downloads the build tools, about 200 MB, and needs roughly 2 GB of disk space
+and 1 GB of free memory. It can take several minutes. Building stops if a download
+is not exactly the version that was tested.
+
+If the NAS does not know `docker compose`, update Container Manager to 24.0.2-1542
+or newer, or write `docker-compose` in every command.
 
 ### 3. Set the shell box login
 
@@ -83,7 +90,7 @@ sudo docker compose up --detach
 sudo docker compose ps
 ```
 
-ShellHatch must be *healthy*. If it is not, the log says which setting is wrong:
+ShellHatch must be *healthy* within a minute. If it is not, the log says which setting is wrong:
 
 ```bash
 sudo docker compose logs shellhatch
@@ -110,6 +117,8 @@ Settings that ShellHatch cannot check for you:
 - [ ] Bitwarden locks itself after a short time, and *master password re-prompt* is on
       for the ShellHatch item.
 - [ ] DSM asks for a second factor when you log in.
+- [ ] Only your own administrator account can write to the shared folder `docker`.
+      Whoever can change the source there decides what the NAS builds and runs.
 - [ ] A DSM firewall rule lets the ShellHatch container connect only to port 443.
 
 Checks that need your hardware:
@@ -164,18 +173,45 @@ the team domain, AUD tag and email address in `.env`. The log says which one fai
 sudo docker compose logs shellhatch | grep -E "failure|success"
 ```
 
+**Building fails.** Run the command again if a download failed. If it stops at `npm`
+or `node`, the kernel of your NAS may be too old for the build tools.
+
 ## Updating
 
-Dependabot proposes updates every week. After you merge them, publish new images,
-put the two new lines in `.env`, and run:
+Dependabot proposes updates every week. Merge them on GitHub, then:
+
+1. On the NAS, rename the folder `shellhatch` to `shellhatch-old`.
+2. Put the new source there, as in step 1 of the installation, but keep your settings:
+
+```bash
+cp /volume1/docker/shellhatch-old/.env /volume1/docker/shellhatch/.env
+```
+
+```bash
+cd /volume1/docker/shellhatch && sudo docker compose build
+```
 
 ```bash
 sudo docker compose up --detach
 ```
 
-This closes all terminals. To go back, put the old lines in `.env` again. Do not add
-`--volumes` to `docker compose down`: that deletes your passkey, login and home
-folder.
+The last command closes all terminals. To go back, give the old folder its name back
+and run the last two commands again. Do not add `--volumes` to `docker compose down`:
+that deletes your passkey, login and home folder.
+
+Always start with a new folder. Files that no longer exist in the new version would
+otherwise end up in the build.
+
+Old images and build files stay on the disk. This removes the ones that no container
+uses, also those of other projects:
+
+```bash
+sudo docker builder prune
+```
+
+```bash
+sudo docker image prune
+```
 
 ## Development
 

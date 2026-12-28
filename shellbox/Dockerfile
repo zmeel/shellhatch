@@ -14,7 +14,9 @@ RUN set -eu; \
     rm -rf /var/lib/apt/lists/* /etc/ssh/ssh_host_*
 
 COPY sshd_config /etc/shellbox/sshd_config
-COPY --chmod=755 setup-login start-shell-box /usr/local/bin/
+COPY setup-login start-shell-box /usr/local/bin/
+# Files that were unpacked on a NAS can have any permissions.
+RUN chmod 644 /etc/shellbox/sshd_config && chmod 755 /usr/local/bin/setup-login /usr/local/bin/start-shell-box
 
 # The accounts live on the login volume, which the shell cannot write to.
 RUN set -eu; \
