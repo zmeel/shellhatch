@@ -202,6 +202,10 @@ sudo docker compose logs shellhatch | grep -E "failure|success"
 **Building fails.** Run the command again if a download failed. If it stops at `npm`
 or `node`, the kernel of your NAS may be too old for the build tools.
 
+**"Pool overlaps with other one on this address space."** Another container or your
+own network uses the range of the shell box. Choose another one with the last two
+lines of `.env`, such as `10.99.12.0/28` and `10.99.12.2`.
+
 ## Updating
 
 Dependabot proposes updates every week. Merge them on GitHub, wait until the latest

@@ -53,12 +53,12 @@ services:
     mem_limit: 1g
     pids_limit: 512
     environment:
-      SHELLBOX_LISTEN_ADDRESS: ${SHELLBOX_ADDRESS:-172.30.77.2}
+      SHELLBOX_LISTEN_ADDRESS: ${SHELLBOX_ADDRESS:-10.213.76.2}
     volumes: ["login:/login:ro", "home:/home/box"]
     tmpfs: ["/tmp:mode=1777", "/run"]
     networks:
       outside:
-      link: { ipv4_address: "${SHELLBOX_ADDRESS:-172.30.77.2}" }
+      link: { ipv4_address: "${SHELLBOX_ADDRESS:-10.213.76.2}" }
 
   # Sets the username and password of the shell box:
   #   docker compose run --rm setup-login
@@ -81,7 +81,7 @@ networks:
   link:
     internal: true
     ipam:
-      config: [{ subnet: "${SHELLBOX_SUBNET:-172.30.77.0/28}" }]
+      config: [{ subnet: "${SHELLBOX_SUBNET:-10.213.76.0/28}" }]
   # The way from the shell box to your servers.
   outside:
 

@@ -8,8 +8,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -225,5 +227,25 @@ func TestPasskeyVolumeBelongsToServer(t *testing.T) {
 		"shellhatch-shellbox:local", "stat", "--format", "%u:%g", "/data"), "")
 	if err != nil || owner != "65532:65532" {
 		t.Errorf("owner %q, error %v", owner, err)
+	}
+}
+
+// Docker gives these ranges to other containers. A NAS with enough of them has
+// no room left there, and ShellHatch would not start.
+func TestDefaultNetworkDoesNotClashWithDocker(t *testing.T) {
+	t.Parallel()
+	settings, err := os.ReadFile("../../compose.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := regexp.MustCompile(`SHELLBOX_SUBNET:-([0-9./]+)`).FindSubmatch(settings)
+	if found == nil {
+		t.Fatal("compose.yml has no default range")
+	}
+	chosen := netip.MustParsePrefix(string(found[1]))
+	for _, taken := range []string{"172.16.0.0/12", "192.168.0.0/16"} {
+		if chosen.Overlaps(netip.MustParsePrefix(taken)) {
+			t.Errorf("%s is part of %s", chosen, taken)
+		}
 	}
 }
