@@ -154,8 +154,9 @@ base image, usually within a few weeks.
 
 ## 4. Steps
 
-Progress: steps 1 to 10 are done, and so is the review of step 12. Step 11 needs your
-NAS: the README is ready, and its checklist has what only you can check.
+Progress: steps 1 to 10 are done, and so is the review of step 12. Step 11 is
+under way: ShellHatch runs on your NAS, and you can sign in through all three steps.
+The checklist in the README is still open.
 
 Each step ends with working, tested code, passing linters, and an updated threat
 model where the design changed. "Done when" is the check for that step.
@@ -212,5 +213,5 @@ If you removed its login volume and ran `setup-login` again, update
 | Does Bitwarden really ask who you are when the vault is unlocked? (F-9) | Step 11. Until then we assume it may not. |
 | Does the memory limit work on your NAS? (F-10) | Step 11. The process limit did not, and got a replacement. |
 | Does QR sign-in work with your phone and Bitwarden? (F-12) | Step 11, sooner if you can try it |
-| Do the build tools run on the kernel of your NAS? (F-16) | Step 11 |
+| Do the build tools run on the kernel of your NAS? (F-16) | Settled: yes |
 | Does the DSM firewall let the shell box reach other servers and the NAS? | Step 11 |
