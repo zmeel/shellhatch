@@ -1,43 +1,55 @@
 # ShellHatch implementation plan
 
-Status: **approved on 2026-12-28.** Based on the
+Status: **revised for the shell box, waiting for approval.** The first version was
+approved on 2026-12-28. Based on the
 [threat model](THREAT_MODEL.md). IDs such as M-10, V-12, F-6 and R-03 refer to it.
 
 There are two approval moments:
 
-- **Gate A (passed):** the threat model and this plan.
+- **Gate A (again, for the revision):** the threat model and this plan. No server
+  code before this.
 - **Gate B (now):** the static mockup, built with `make mockup`. No real interface
   before this.
 
-## 0. Design change, waiting for approval
+## 0. What changed: the shell box
 
-Requested on 2026-12-28: the login leads to a **shell box**, like
-[shellinabox](https://github.com/sspreitzer/shellinabox-container-image). From
-there the user runs `ssh` to any server. The rest of this plan still describes a
-direct connection to the NAS. Steps 3 and later do not start before this is settled.
+You log in to a separate container with a complete shell, and use `ssh` from
+there to reach any server. The NAS is just one of those servers.
 
-Proposal: two containers.
+| | Before | Now |
+|---|---|---|
+| Login step 3 | SSH login on the NAS | Login on the shell box, with its own username and password |
+| Containers | 1 | 2, started together by one compose file |
+| Volumes | 1: passkey | 3: passkey, shell box login, shell box home folder |
+| Other servers | Not possible | `ssh user@server` from the shell |
+| ShellHatch reaches | SSH on the NAS | Only the shell box, over an internal network |
 
-- **ShellHatch** stays as planned: it faces the web and has no shell inside. Its
-  fixed SSH target becomes the shell box instead of the NAS.
-- **Shell box**: a small Linux container with a shell and an SSH client. It is
-  reachable only from ShellHatch, has no NAS folders and is no administrator
-  anywhere.
+This differs from the original request on two points: two images instead of one,
+and three volumes instead of one. No NAS folders are mounted.
 
-If the web server is ever broken into, the attacker does not land in the shell
-box with its open SSH connections.
+**The shell box** is Debian 13 with bash, tab completion, `ssh`, `scp`, `rsync`,
+`tmux`, `vi`, `nano`, `less`, `git`, `curl`, `jq`, `dig`, `ping` and `top`. A
+prototype passed every check in F-13 and F-14. It measured 340 MB on disk and
+used about 2 MB of memory when idle.
 
-Still to decide: what the shell box remembers between restarts, and which servers
-it may reach. Then the threat model is revised and offered for approval.
+It has two limits, both because of the container rules in the original request:
+
+- No `sudo` and no `apt install` while it runs. Extra tools are added to the
+  image instead.
+- Only the home folder and `/tmp` are writable. The home folder survives restarts
+  and updates, `/tmp` does not.
 
 ## 1. Decisions
 
 | # | Question | Outcome |
 |---|---|---|
 | D1 | Accepted risks (threat model, section 10) | Accepted, after reducing R-03: opening a running terminal from another browser or tab asks for the passkey (M-34). |
-| D2 | What happens to SSH sessions when the ShellHatch session **expires**? | Default, not objected to: they stay for 15 minutes. After signing in with the passkey they continue. Logout closes them at once. |
-| D3 | How does the image reach the NAS? | Default, not objected to: CI publishes it to GHCR for Intel/AMD and ARM. The compose file refers to it by digest. |
+| D2 | What happens to open terminals when the ShellHatch session **expires**? | Default, not objected to: they stay for 15 minutes. After signing in with the passkey they continue. Logout closes them at once. |
+| D3 | How do the images reach the NAS? | Default, not objected to: CI publishes them to GHCR for Intel/AMD and ARM. The compose file refers to them by digest. If the images are private, the NAS needs a read-only GitHub token to download them. |
 | D4 | Which NAS model, DSM version and phone? | **Open.** Needed for step 11 (F-1, F-10, F-12). |
+| D5 | One or two containers? | Two, with a complete shell in the shell box. |
+| D6 | What does the shell box remember? | **Proposed:** the whole home folder, including known servers, history and settings. No SSH keys by default. |
+| D7 | Which servers can it reach? | **Proposed:** any server (R-15). |
 
 ### Defaults
 
@@ -46,10 +58,10 @@ it may reach. Then the threat model is revised and offered for approval.
 | ShellHatch session | 30 minutes without input, 12 hours at most |
 | Detached terminal | Closes after 15 minutes |
 | Terminals at once | 8 |
-| SSH login | 3 tries per terminal, 5 failures per 10 minutes in total |
+| Shell box login | 3 tries per terminal, 5 failures per 10 minutes in total |
 | Same terminal in two browsers | The newest one takes over, the other shows a message |
 | RP ID | The full hostname of ShellHatch |
-| Server restart or update | Ends all sessions. Only the passkey is stored. |
+| Restart or update | Ends all sessions and terminals. The passkey, shell box login and home folder stay. |
 
 ## 2. Design choices worth knowing
 
@@ -91,12 +103,13 @@ internal/passkey/      registration, sign-in, recovery, record storage
 internal/setupcode/    one-time codes and tickets
 internal/session/      sessions, cookies, timeouts
 internal/ratelimit/    recovering limits
-internal/sshlogin/     username and password prompts, host key, SSH connection
+internal/sshlogin/     shell box login: prompts, host key, SSH connection
 internal/terminal/     running terminals, scrollback, attach and detach
 internal/httpserver/   routes, middleware, security headers, WebSocket
 internal/admin/        local socket
 internal/audit/        login log with fixed fields
 web/                   TypeScript, CSS, icons
+shellbox/              image, sshd settings and the setup-login command
 test/                  integration and browser tests
 ```
 
@@ -126,13 +139,19 @@ TypeScript stays on 6.0 for now, because typescript-eslint does not support 7 ye
 | `SHELLHATCH_ACCESS_TEAM_DOMAIN` | `https://yourteam.cloudflareaccess.com` |
 | `SHELLHATCH_ACCESS_AUDIENCE` | the application's AUD tag |
 | `SHELLHATCH_ACCESS_EMAIL` | `you@example.com` |
-| `SHELLHATCH_SSH_ADDRESS` | `host.docker.internal:22` |
+| `SHELLHATCH_SSH_ADDRESS` | `shellbox:2222` |
 | `SHELLHATCH_SSH_HOST_KEY` | `ssh-ed25519 AAAA…` |
 | Timeouts and limits | optional, defaults above |
 
-All except the last row are required. None of them is a secret. The README will
-explain how to read the host key on the NAS itself, so that it is not fetched
-over the network.
+All except the last row are required. None of them is a secret. The shell box
+password is not a setting: the `setup-login` command asks for it and stores only a
+hash. The same command prints the line for `SHELLHATCH_SSH_HOST_KEY`.
+
+### Shell box image
+
+OpenSSH from Debian does the login; there is no code of our own in between. The
+base image is pinned by digest, and packages come from a dated Debian snapshot,
+so that a build can be repeated. A weekly update keeps them current.
 
 ## 4. Steps
 
@@ -148,9 +167,9 @@ model where the design changed. "Done when" is the check for that step.
 | **3. Access** | Settings, JWT verification, key fetch limit, security headers, private-by-default router | V-01, V-02, headers of V-16 |
 | **4. Sessions** | Sessions, cookies, timeouts, Origin check, rate limits, login log | V-04, V-06, V-11, V-15 |
 | **5. Passkey** | Admin socket, setup codes, registration, sign-in, recovery, storage | V-05, V-10, V-12 |
-| **6. SSH** | Prompts, host key check, attempt budget, connection. Tested against a real SSH server inside the test. | V-13, V-19, V-22 |
+| **6. Shell box** | Its image and `setup-login`; in ShellHatch: prompts, host key check, attempt budget, connection. Tested against the real shell box. | V-13, V-19, V-22, V-26, V-27, V-28 |
 | **7. Terminals** | WebSocket, attach and detach, scrollback, ownership, reconnect keys, limits, heartbeat, logout | V-07, V-08, V-09, V-20, V-21, V-24 |
-| **8. Container** | Image, compose file for Synology, health check | V-14, V-23 |
+| **8. Containers** | ShellHatch image, compose file for Synology with both containers and their networks, health checks | V-14, V-23, V-25 |
 | **9. Login interface** | Sign-in, setup and recovery pages, error messages | Browser tests with a virtual passkey; accessibility checks |
 | **10. Terminal interface** | Tabs, copy and paste, font size, phone layout with extra keys, settings, reconnecting, logout | V-16, V-17, V-18 |
 | **11. On your NAS** | README with installation, Cloudflare settings, operator checklist and recovery. You run the checks that need real hardware. | V-03, F-9, F-10 and F-12 settled, full login on PC and phone |
@@ -162,8 +181,8 @@ while you review the mockup.
 ## 5. How the main flows work
 
 **Sign in.** Cloudflare Access → login page → passkey → new session ID →
-terminal page → for each new tab: host key check, then SSH username and password
-in the terminal.
+terminal page → for each new tab: host key check, then the shell box username and
+password in the terminal → a complete shell → `ssh user@server`.
 
 **First passkey, or recovery.** Run the command on the NAS → open `/setup` →
 enter the code → create the new passkey → sign in with it once → only then is the
@@ -171,7 +190,8 @@ old passkey removed and are all old sessions and terminals closed. If you stop
 halfway, the old passkey keeps working.
 
 **Refresh or lost connection.** The page reconnects by itself and gets the recent
-output back. No SSH password is needed within the 15 minutes.
+output back, with its SSH connections still open. No password is needed within the
+15 minutes.
 
 **Opening a running terminal elsewhere.** In another tab, browser or device, the
 page asks for your passkey first. Cookies alone are not enough. Right after
@@ -180,9 +200,10 @@ signing in, that sign-in counts.
 **Access expires.** The WebSocket closes. The page says so and offers a button to
 sign in at Cloudflare again. The terminal waits meanwhile.
 
-**Error messages** always say what happened and what to do. For example: "The NAS
-identified itself with an unexpected key, so your password was not requested. If
-you reinstalled DSM, update `SHELLHATCH_SSH_HOST_KEY`. Otherwise, do not continue."
+**Error messages** always say what happened and what to do. For example: "The shell
+box identified itself with an unexpected key, so your password was not requested.
+If you ran `setup-login` again, update `SHELLHATCH_SSH_HOST_KEY`. Otherwise, do not
+continue."
 
 ## 6. Known uncertainties
 
@@ -192,4 +213,5 @@ you reinstalled DSM, update `SHELLHATCH_SSH_HOST_KEY`. Otherwise, do not continu
 | Do memory and process limits work on your NAS? (F-10) | Step 11 |
 | Does QR sign-in work with your phone and Bitwarden? (F-12) | Step 11, sooner if you can try it |
 | Does the CSP adapter work in Firefox and Safari's engine? (F-6) | Step 10. Only Chromium was available in step 2. |
-| Does the DSM firewall allow the container to reach SSH? | Step 11 |
+| Does the shell box work on Synology's older Docker version? (F-13) | Step 11, sooner if you can try the image after step 6 |
+| Does the DSM firewall let the shell box reach other servers and the NAS? | Step 11 |

@@ -65,9 +65,9 @@
           <option value="login-problem">Sign in: problem</option>
           <option value="setup">Set up passkey</option>
           <option value="terminal">Terminal</option>
-          <option value="ssh-login">Terminal: SSH login</option>
+          <option value="ssh-login">Terminal: shell login</option>
           <option value="confirm">Terminal: passkey needed</option>
-          <option value="host-key">Terminal: wrong NAS key</option>
+          <option value="host-key">Terminal: wrong key</option>
           <option value="settings">Terminal: settings</option>
           <option value="menu">Terminal: menu</option>
           <option value="notification">Terminal: notification</option>
@@ -161,7 +161,7 @@
           <ol class="steps" aria-label="Login steps">
             <li data-state="done"><strong>Cloudflare</strong> Done</li>
             <li aria-current="step"><strong>Passkey</strong> Now</li>
-            <li class="muted"><strong>SSH login</strong> Next</li>
+            <li class="muted"><strong>Shell login</strong> Next</li>
           </ol>
         </section>
       </main>
@@ -174,14 +174,14 @@
           <div class="tabs" aria-label="Terminals" role="group">
             <div class="tab tab-active">
               <button type="button" class="tab-name" aria-current="true" id="active-tab">
-                admin@nas: ~
+                me@web-1: ~
               </button>
               <button type="button" class="tab-close" aria-label="Close terminal 1">
                 <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
               </button>
             </div>
             <div class="tab">
-              <button type="button" class="tab-name">docker logs</button>
+              <button type="button" class="tab-name">admin@nas: ~</button>
               <button type="button" class="tab-close" aria-label="Close terminal 2">
                 <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
               </button>
@@ -218,24 +218,24 @@
           <pre
             data-screens="terminal settings menu notification"
             tabindex="0"
-          ><span class="green">admin@nas</span>:<span class="blue">~</span>$ df -h /volume1
+          ><span class="green">me@shellbox</span>:<span class="blue">~</span>$ ssh admin@nas
+admin@nas's password:
+<span class="green">admin@nas</span>:<span class="blue">~</span>$ df -h /volume1
 Filesystem         Size  Used Avail Use% Mounted on
 /dev/vg1/volume_1   14T   8.2T  5.9T  <span class="yellow">59%</span> /volume1
-<span class="green">admin@nas</span>:<span class="blue">~</span>$ sudo docker ps --format "table {{.Names}}\t{{.Status}}"
-Password:
-NAMES          STATUS
-shellhatch     <span class="green">Up 3 days (healthy)</span>
-home-assist    <span class="green">Up 3 days</span>
-photo-index    <span class="red">Restarting (1) 12 seconds ago</span>
-<span class="green">admin@nas</span>:<span class="blue">~</span>$ sudo docker logs --tail 3 photo-index
-<span class="dim">08:14:02</span> <span class="cyan">info</span>  opening index
-<span class="dim">08:14:02</span> <span class="red">error</span> /data/index.db: permission denied
-<span class="dim">08:14:02</span> <span class="cyan">info</span>  exiting
-<span class="green">admin@nas</span>:<span class="blue">~</span>$ <span class="cursor"> </span></pre>
-          <pre data-screens="ssh-login" tabindex="0"><span class="dim">NAS key verified.</span>
+<span class="green">admin@nas</span>:<span class="blue">~</span>$ exit
+<span class="dim">Connection to nas closed.</span>
+<span class="green">me@shellbox</span>:<span class="blue">~</span>$ ssh me@web-1
+me@web-1's password:
+<span class="green">me@web-1</span>:<span class="blue">~</span>$ sudo systemctl status nginx --no-pager | head -3
+<span class="green">●</span> nginx.service - A high performance web server
+     Loaded: loaded (/usr/lib/systemd/system/nginx.service; <span class="green">enabled</span>)
+     Active: <span class="green">active (running)</span> since Sun 2026-12-27 21:40:11 CET
+<span class="green">me@web-1</span>:<span class="blue">~</span>$ <span class="cursor"> </span></pre>
+          <pre data-screens="ssh-login" tabindex="0"><span class="dim">Shell box verified.</span>
 
-SSH username: admin
-SSH password: <span class="cursor"> </span></pre>
+Username: me
+Password: <span class="cursor"> </span></pre>
           <!-- Nothing of the terminal is sent to the page before the passkey check. -->
           <pre data-screens="host-key confirm" tabindex="0"></pre>
 
@@ -267,13 +267,13 @@ SSH password: <span class="cursor"> </span></pre>
 
           <div class="cover" data-screens="host-key">
             <section class="panel solid" role="alertdialog" aria-labelledby="host-key-title">
-              <h2 id="host-key-title">This may not be your NAS</h2>
+              <h2 id="host-key-title">This may not be your shell box</h2>
               <p>
                 It identified itself with an unexpected key, so you were not asked for your password.
               </p>
               <p>
-                Did you reinstall DSM? Then update <code>SHELLHATCH_SSH_HOST_KEY</code> on the NAS. If
-                not, do not continue and check your network.
+                Did you run <code>setup-login</code> again? Then update
+                <code>SHELLHATCH_SSH_HOST_KEY</code>. If not, do not continue.
               </p>
               <div class="panel-actions">
                 <button type="button" class="button">Try again</button>
@@ -309,11 +309,11 @@ SSH password: <span class="cursor"> </span></pre>
 
         <footer class="statusbar glass">
           <span class="status" data-screens="terminal settings menu">
-            <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg> Connected to NAS
+            <svg class="icon" aria-hidden="true"><use href="#i-check" /></svg> Connected to shell box
           </span>
           <span class="status" data-screens="ssh-login">
             <svg class="icon" aria-hidden="true"><use href="#i-key" /></svg>
-            ShellHatch asks for your SSH login. The password stays hidden.
+            ShellHatch asks for your shell box login. The password stays hidden.
           </span>
           <span class="status" data-screens="confirm">
             <svg class="icon" aria-hidden="true"><use href="#i-key" /></svg> Waiting for your passkey

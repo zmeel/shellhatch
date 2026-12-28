@@ -1,8 +1,10 @@
 # ShellHatch: rules for every session
 
-ShellHatch is a web terminal for logging in to one Synology NAS over SSH. One
-user. A hijacked terminal means full control of the NAS, so security comes
-before convenience, and convenience before looks.
+ShellHatch is a web terminal, running on a Synology NAS. It leads to a *shell
+box*: a separate container with a complete shell, from which the user connects
+with `ssh` to other servers. One user. A hijacked terminal exposes every server
+with an open connection, so security comes before convenience, and convenience
+before looks.
 
 Read first: `docs/THREAT_MODEL.md` and `docs/IMPLEMENTATION_PLAN.md`.
 
@@ -33,7 +35,7 @@ Read first: `docs/THREAT_MODEL.md` and `docs/IMPLEMENTATION_PLAN.md`.
 ## Security rules
 
 Login
-- Three steps, never skipped: Cloudflare Access, passkey, SSH password.
+- Three steps, never skipped: Cloudflare Access, passkey, shell box password.
 - Verify the Access JWT on **every** HTTP request and WebSocket upgrade:
   signature (RS256), issuer, audience, expiry, `type` and email. Read it only
   from the `Cf-Access-Jwt-Assertion` header.
@@ -56,7 +58,12 @@ Sessions and requests
   passkey ticket (M-34). Always check that the terminal belongs to the user.
 - Rate limits recover by themselves. Nothing may lock the user out for good.
 
-SSH
+Shell box and SSH
+- ShellHatch and the shell box are two containers that share no volume, socket or
+  process. Nothing in the shell box is trusted. ShellHatch itself has no shell.
+- The shell box publishes no port and accepts SSH only on the internal network.
+- Its password hash and host key are not writable from the shell. No default
+  password, no `sudo`, no SSH keys included.
 - Target and host key come from the configuration only. No trust on first use.
 - Check the host key before asking for the password.
 - ShellHatch holds no SSH key or password of its own. The user's password stays
@@ -64,7 +71,7 @@ SSH
 
 Logs
 - Never log passwords, keystrokes, terminal output, setup codes, cookies, tokens
-  or keys. Log the SSH username only after a successful login.
+  or keys. Log the shell box username only after a successful login.
 - Log every successful and failed login, with fixed fields only.
 
 Browser
@@ -74,9 +81,10 @@ Browser
 - Treat terminal output, titles, links and pasted text as hostile.
 - No external fonts, images or scripts.
 
-Container
+Containers (both)
 - Non-root, read-only filesystem, all capabilities dropped, `no-new-privileges`,
-  no `docker.sock`, no NAS folders, one named volume, port on `127.0.0.1` only.
+  no `docker.sock`, no NAS folders. Named volumes only: passkey, shell box login,
+  shell box home. Only ShellHatch has a port, on `127.0.0.1`.
 
 ## Visual style
 

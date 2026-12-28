@@ -34,7 +34,7 @@ function tabTitle(screen: string): string {
   if (screen === "ssh-login" || screen === "host-key") {
     return "New terminal";
   }
-  return screen === "confirm" ? "Terminal from 08:02" : "admin@nas: ~";
+  return screen === "confirm" ? "Terminal from 08:02" : "me@web-1: ~";
 }
 
 function changeAppearance(change: Partial<Appearance>): void {
