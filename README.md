@@ -267,6 +267,24 @@ sudo docker builder prune
 sudo docker image prune
 ```
 
+### Updating from ShellHatch itself
+
+You can also log in to the NAS from the shell box and update there. Build first, as
+above. The restart then closes your own terminal, and a normal `up` would stop halfway
+and leave ShellHatch off. This command continues on the NAS without you. Run it in the
+ShellHatch folder, and only after a build without errors:
+
+```bash
+sudo sh -c 'nohup docker compose up --detach > /root/shellhatch-update.log 2>&1 < /dev/null &'
+```
+
+Wait a minute, refresh the page and sign in again. If ShellHatch does not come back, you
+need another way to reach the NAS, such as SSH at home. The log says what went wrong:
+
+```bash
+sudo cat /root/shellhatch-update.log
+```
+
 ## Development
 
 You need Go, Node.js 24 and Docker.
