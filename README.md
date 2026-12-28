@@ -85,8 +85,10 @@ or newer, or write `docker-compose` in every command.
 sudo docker compose run --rm setup-login
 ```
 
-Choose a username and a password of at least 12 characters. Use this password
-nowhere else, and do not keep it in the same Bitwarden vault as the passkey. Copy
+Choose a username and a long password, such as five or more random words. The minimum
+is 12 characters. A hostile program in the shell box can copy the hash of this
+password and try to crack it, so never use it anywhere else, such as for DSM or your
+servers. Do not keep it in the same Bitwarden vault as the passkey. Copy
 the line that starts with `SHELLHATCH_SSH_HOST_KEY=` to `.env`.
 
 ### 4. Set up Cloudflare
@@ -103,8 +105,12 @@ Protect the address first, and only then connect it to the NAS.
 3. Copy the **Application Audience (AUD) Tag** of the application to
    `SHELLHATCH_ACCESS_AUDIENCE`, and your team domain to
    `SHELLHATCH_ACCESS_TEAM_DOMAIN`.
-4. In your tunnel, add the public hostname with the service `http://127.0.0.1:8080`.
-5. Fill in the other lines of `.env`: the address, and your email address exactly as
+4. In your tunnel, choose **Add route → Published application** and enter your
+   hostname, with `http://127.0.0.1:8080` as the service URL.
+5. Edit that route, open the additional settings and turn on **Protect with Access**
+   under **Access**, with your team name and the AUD tag. `cloudflared` then checks
+   every request too, before ShellHatch does.
+6. Fill in the other lines of `.env`: the address, and your email address exactly as
    you use it at Cloudflare.
 
 ### 5. Start

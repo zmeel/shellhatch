@@ -33,6 +33,8 @@ services:
       SHELLHATCH_ACCESS_TEAM_DOMAIN: ${SHELLHATCH_ACCESS_TEAM_DOMAIN:-}
       SHELLHATCH_ACCESS_AUDIENCE: ${SHELLHATCH_ACCESS_AUDIENCE:-}
       SHELLHATCH_ACCESS_EMAIL: ${SHELLHATCH_ACCESS_EMAIL:-}
+      # Only on the network of cloudflared, so that the shell box cannot connect.
+      SHELLHATCH_LISTEN_ADDRESS: ${SHELLHATCH_NETWORK:-10.213.76}.18:8080
       SHELLHATCH_SSH_ADDRESS: shellbox:2222
       SHELLHATCH_SSH_HOST_KEY: ${SHELLHATCH_SSH_HOST_KEY:-}
       SHELLHATCH_SESSION_IDLE: ${SHELLHATCH_SESSION_IDLE:-30m}
@@ -42,7 +44,7 @@ services:
     volumes: ["passkey:/data"]
     tmpfs: ["/run/shellhatch:mode=0700,uid=65532,gid=65532"]
     networks:
-      web:
+      web: { ipv4_address: "${SHELLHATCH_NETWORK:-10.213.76}.18" }
       # Fixed, or it could take the address of the shell box by starting first.
       link: { ipv4_address: "${SHELLHATCH_NETWORK:-10.213.76}.3" }
 

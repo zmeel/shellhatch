@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/netip"
 	"os"
 	"os/exec"
@@ -239,14 +240,31 @@ func TestSetupCodeCommand(t *testing.T) {
 	}
 }
 
-// V-25 and V-01: the shell box reaches ShellHatch, and is refused everywhere.
-func TestShellBoxIsRefused(t *testing.T) {
+// V-25: the shell box cannot connect to ShellHatch, on either of its addresses.
+func TestShellBoxCannotReachShellHatch(t *testing.T) {
+	t.Parallel()
+	for _, host := range []string{"shellhatch", "10.213.77.3", "10.213.77.18"} {
+		output, err := execute(t, boxName, "curl", "--silent", "--show-error", "--max-time", "3", "http://"+host+":8080/login")
+		if err == nil {
+			t.Errorf("%s answers: %s", host, output)
+		}
+	}
+}
+
+// V-01: cloudflared does reach it, through the port on the NAS itself.
+func TestPublishedPortRefusesWithoutAccess(t *testing.T) {
 	t.Parallel()
 	for _, path := range []string{"/", "/login", "/setup", "/api/session", "/assets/public/login.js"} {
-		status, err := execute(t, boxName, "curl", "--silent", "--output", "/dev/null",
-			"--write-out", "%{http_code}", "http://shellhatch:8080"+path)
-		if err != nil || (status != "403" && status != "503") {
-			t.Errorf("%s: status %s, error %v", path, status, err)
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://127.0.0.1:"+webPort+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := response.Body.Close(); err != nil || response.StatusCode != http.StatusForbidden {
+			t.Errorf("%s: status %d, error %v", path, response.StatusCode, err)
 		}
 	}
 }
