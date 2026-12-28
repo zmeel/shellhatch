@@ -171,6 +171,32 @@ test("an expired session disappears from the screen, also when offline", async (
   await other.close();
 });
 
+async function edges(selector: string): Promise<{ bottom: number; right: number }> {
+  const box = await page.locator(`.terminal-text:not([hidden])${selector}`).boundingBox();
+  assert.ok(box);
+  return { bottom: box.y + box.height, right: box.x + box.width };
+}
+
+test("the last line and column are visible at every window size", async () => {
+  for (let size = 600; size < 624; size += 3) {
+    await page.setViewportSize({ width: 300 + size, height: size });
+    await page.waitForTimeout(100);
+    const [area, text] = [await edges(""), await edges(" .xterm-screen")];
+    assert.ok(area.bottom - text.bottom >= 10, `the last line is cut off at a height of ${String(size)}`);
+    assert.ok(area.right - text.right >= 6, `the last column is cut off at a height of ${String(size)}`);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+});
+
+test("the space around the text has the colour of the terminal", async () => {
+  const colours = await page.evaluate(() =>
+    [".terminal-text:not([hidden]) .xterm-viewport", ".xterm-scrollable-element"].map((selector) => {
+      const element = document.querySelector(selector);
+      return element ? getComputedStyle(element).backgroundColor : "missing";
+    }));
+  assert.equal(colours[0], colours[1]);
+});
+
 test("tabs open, switch and close", async () => {
   const before = await page.locator(".tab").count();
   await page.getByRole("button", { name: "New terminal", exact: true }).first().click();

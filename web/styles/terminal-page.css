@@ -10,12 +10,18 @@
 
 .terminal-text {
   height: 100%;
+}
+
+/* The space around the text belongs here: xterm.js would not subtract it from
+   an outer element, and then the last line falls off the screen. */
+.terminal-text .xterm {
+  height: 100%;
   padding: 14px 6px 10px 16px;
 }
 
-/* xterm.js measures its text with this font before it knows the setting. */
-.terminal-text .xterm {
-  height: 100%;
+/* xterm.js makes this black, which would show as a frame around the text. */
+.terminal-text .xterm .xterm-viewport {
+  background-color: var(--terminal);
 }
 
 .panel-text,
@@ -62,7 +68,7 @@ dialog.panel:not([open]) {
 }
 
 @media (max-width: 640px) {
-  .terminal-text {
+  .terminal-text .xterm {
     padding: 10px 4px 8px 12px;
   }
 
