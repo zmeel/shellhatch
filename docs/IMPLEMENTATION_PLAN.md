@@ -81,8 +81,9 @@ These follow from the research and are not obvious from the requirements.
    both Bitwarden and "use a phone" with a QR code. When the Bitwarden extension
    answers first, choose its option to use another device.
 5. **Ctrl+V uses the browser's own paste event**, so there is no clipboard
-   permission prompt. The Paste key on phones has no such event, so there the
-   browser may ask for permission.
+   permission prompt. A right-click and the Paste key on phones have no such event,
+   so there the browser may ask for permission. As in PuTTY, selecting text copies
+   it and a right-click pastes (R-19).
 6. **Glass and terminal never overlap.** The bars float beside the text area. A
    dialog or menu that must cover the terminal turns opaque, so output never
    forces the blur to redraw.

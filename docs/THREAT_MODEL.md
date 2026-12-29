@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | **Approved on 2026-12-28**, including the shell box and all accepted risks in section 10. Mitigations and tests are built step by step; see the [implementation plan](IMPLEMENTATION_PLAN.md). |
-| Last changed | 2026-12-28 |
+| Last changed | 2026-12-29 |
 | Update when | A route, dependency, trust boundary, timeout, stored value or login step changes. The same commit must update this file. |
 
 ShellHatch puts a **shell box** behind a web page. The shell box is a small Linux
@@ -227,7 +227,7 @@ STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nformation disclosure
 |---|---|---|---|---|---|---|---|
 | T-22 | T, E | **Malicious terminal output**: escape sequences that type into the shell, change the clipboard, fake a title or exploit the parser. | M | H | M-14, M-16, M-29 | V-16, V-17 | L |
 | T-23 | S | Malicious output prints a fake login prompt or a misleading link. | M | M | M-16, M-20 | V-17 | M: R-10 |
-| T-24 | T, E | **Poisoned clipboard**: copied text hides an end-of-paste marker, so lines run at once (F-7). | M | H | M-17 | V-18 | L |
+| T-24 | T, E | **Poisoned clipboard**: copied text hides an end-of-paste marker, so lines run at once (F-7). | M | H | M-17 | V-18 | L: R-19 |
 | T-25 | T, E | Pasted lines run at once because the shell does not support bracketed paste. | M | M | M-17 | V-18 | M: R-06 |
 | T-26 | S, E | **Terminal takeover**: attaching to a terminal by guessing its ID, or quietly attaching alongside the user. | L | H | M-06, M-18, M-34 | V-04, V-08, V-24 | L |
 | T-27 | I | A detached SSH session, still logged in, waits for whoever comes next. | M | H | M-05, M-18, M-19, M-34 | V-08, V-09, V-24 | L |
@@ -292,7 +292,7 @@ STRIDE: **S**poofing, **T**ampering, **R**epudiation, **I**nformation disclosure
 | M-14 | **Strict CSP and headers.** `default-src 'none'`, scripts only from our own origin, no inline script, no `unsafe-inline`, no `unsafe-eval`, no external hosts, no framing. Only the terminal page allows styles with a per-response nonce (F-6). Also `nosniff`, `no-referrer`, COOP, CORP and a restrictive Permissions-Policy. |
 | M-15 | **No HTML from strings.** Only `textContent` and DOM calls. ESLint forbids `innerHTML` and similar. |
 | M-16 | **Contained terminal output.** No clipboard, image or web-link add-ons; window reports off. Titles are shortened, stripped of control and direction characters, and shown as text. Links show their real address and open only after confirmation, `http(s)` only. Replies are discarded while old output is replayed (F-8). |
-| M-17 | **Safe paste.** Escape and other control characters, except tab and line breaks, are removed before the text is bracketed. Line breaks stay intact. Clipboard text that a phone keyboard inserts as if it was typed gets the same treatment. |
+| M-17 | **Safe paste.** Escape and other control characters, except tab and line breaks, are removed before the text is bracketed. Line breaks stay intact. Clipboard text that a phone keyboard inserts as if it was typed gets the same treatment, and so does a right-click. The page reads the clipboard only after a right-click or the Paste key, and writes to it only after the user selects text or presses Ctrl+C. |
 | M-18 | **Terminal ownership.** 128-bit random terminal IDs, checked against the authenticated user on every attach. One browser at a time: a new attach disconnects the old one, which shows a clear message. |
 | M-19 | **Logout ends everything ShellHatch opened**: all sessions, WebSockets, and terminals in the shell box. Detached terminals close after 15 minutes (configurable). |
 | M-20 | **Lock on expiry.** When a session ends, the page removes the terminal content and shows the sign-in page. When only the Cloudflare sign-in ended, it also removes the content, and asks to sign in there again. Without a connection, the page watches the clock itself. The shell box login is visibly labelled as coming from ShellHatch, outside the terminal text area. |
@@ -340,7 +340,7 @@ that CI can check that none is missing.
 | V-15 | State-changing requests and upgrades refused with a foreign, `null` or missing `Origin`. | Integration |
 | V-16 | Exact headers on every response. Full use of the app causes no CSP violation in Chromium, Firefox and WebKit. | Integration, browser |
 | V-17 | Hostile output: queries during replay, clipboard sequence, long title, title with HTML and direction characters, `javascript:` link. | Unit, browser |
-| V-18 | Ctrl+C with and without a selection. Multi-line Ctrl+V keeps its line breaks, is bracketed when supported, and runs nothing before Enter. Hidden end-of-paste marker removed. | Unit, browser |
+| V-18 | Ctrl+C with and without a selection. Multi-line Ctrl+V keeps its line breaks, is bracketed when supported, and runs nothing before Enter. Hidden end-of-paste marker removed. The same for a right-click. Selecting copies the text that is selected now, never an older selection. | Unit, browser |
 | V-19 | Password is not echoed, not in scrollback, not on disk. Typed-ahead input does not reach the shell. | Integration |
 | V-20 | A full login with marker values for every secret. None appears in the logs. Login success and failure do appear. Line breaks are escaped. | Integration |
 | V-21 | Oversized messages, slow requests, too many terminals and endless output stay within limits. | Integration |
@@ -355,7 +355,7 @@ that CI can check that none is missing.
 ## 10. Accepted risks
 
 **All accepted by the user on 2026-12-28.** R-03 was first reduced with M-34. R-13 to
-R-16 came with the shell box. R-01, R-02, R-07 and R-14 matter most.
+R-16 came with the shell box. R-19 follows from what the user asked for on 2026-12-29. R-01, R-02, R-07 and R-14 matter most.
 
 | ID | Risk | Why it is accepted | What limits it |
 |---|---|---|---|
@@ -377,6 +377,7 @@ R-16 came with the shell box. R-01, R-02, R-07 and R-14 matter most.
 | R-16 | Programs in tmux or started with `nohup` survive logout, until the shell box restarts. | Part of a complete shell. Getting back to them needs the full login. | M-39. |
 | R-17 | Build tools run on the host as root in a temporary container, with network access and without the limits of M-26. | Follows from building on the host. Before that, they ran at GitHub. | M-29: everything is pinned and runs in CI first. Building happens only when updating, and no secret is part of it. |
 | R-18 | A hostile program in the shell box can copy the password hash and the host key of the shell box. It can then try to crack the password, or pretend to be the shell box to someone on the internal network, where only the two containers are. | An SSH server without root has to be able to read both. | yescrypt makes guessing slow. The README asks for a long password that is used nowhere else. A password alone gives no access: Cloudflare Access and the passkey come first. |
+| R-19 | Text goes to the clipboard as soon as it is selected, so other programs on the PC, and a clipboard that syncs, can read it. A right-click by accident pastes without a question. | Asked for: copy and paste like in PuTTY. | M-17: several lines still wait for Enter where bracketed paste works (R-06). Do not select passwords on the screen. |
 
 ## 11. Change log
 
@@ -389,3 +390,4 @@ R-16 came with the shell box. R-01, R-02, R-07 and R-14 matter most.
 | 2026-12-28 | **The NAS builds the images itself**, instead of downloading published ones. Changed TB6, E8, T-38, M-31, M-32 and V-23. Added T-47, F-16 and R-17. The NAS stores a read-only deploy key for the source. Moved the internal network out of the ranges that Docker hands out itself; M-27 and M-38 stay the same. Added a second process limit and an own user ID for the shell box (F-10, M-26). All container addresses are fixed, so that ShellHatch cannot take the address of the shell box, and firewall rules (M-32) keep matching. |
 | 2026-12-28 | After an external review: the shell box can no longer connect to the HTTP port of ShellHatch (M-35, V-25), the readable password hash and host key are named as R-18, and the README explains M-03. |
 | 2026-12-28 | Made the texts fit any Linux host instead of only a Synology NAS. "The NAS" is now "the host". What was measured on a Synology NAS still says so. No threat, mitigation, route or stored value changed. |
+| 2026-12-29 | Selecting text copies it, and a right-click pastes. Extended M-17 and V-18, added R-19. No new routes, permissions in the headers or stored values. |

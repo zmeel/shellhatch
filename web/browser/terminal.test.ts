@@ -42,7 +42,7 @@ async function clearScreen(): Promise<void> {
 test("Ctrl+C stops a program, or copies a selection", async () => {
   await clearScreen();
   await run(page, "echo copied; sleep 60", /^copied/m);
-  await clickText(page, "copied", 2);
+  await clickText(page, "copied", { clickCount: 2 });
   await page.keyboard.press("Control+c");
   await page.waitForFunction(async () => (await navigator.clipboard.readText()) === "copied");
   assert.doesNotMatch(await screenText(page), /\^C/);
@@ -71,6 +71,64 @@ test("a poisoned clipboard cannot run a command", async () => {
   assert.doesNotMatch(await screenText(page), /hac1ked/);
 });
 
+async function waitForClipboard(expected: string): Promise<void> {
+  await page.waitForFunction(async (text) => (await navigator.clipboard.readText()) === text, expected);
+}
+
+async function rightClick(modifiers: ("Control" | "Shift")[] = []): Promise<void> {
+  await page.locator(".terminal-text:not([hidden])").click({ button: "right", modifiers });
+}
+
+// V-18
+test("selecting copies and a right-click pastes, without running anything", async () => {
+  await clearScreen();
+  await run(page, "echo echo-this", /^echo-this/m);
+  await clickText(page, "echo-this", { clickCount: 3 });
+  await waitForClipboard("echo-this");
+  await rightClick();
+  await waitForText(page, /\$ echo-this *$/m);
+  await clearScreen();
+  await copy(page, "echo one$((1+1))\u001b[201~\necho three$((2+2))\n");
+  await rightClick();
+  await waitForText(page, "echo three$((2+2))");
+  await page.waitForTimeout(300);
+  assert.doesNotMatch(await screenText(page), /one2|three4/);
+});
+
+// V-18
+test("selecting in the same place again copies again", async () => {
+  for (const word of ["first", "other"]) {
+    await clearScreen();
+    await run(page, `echo ${word}`, new RegExp(`^${word}`, "m"));
+    await clickText(page, word, { clickCount: 2 });
+    await waitForClipboard(word);
+  }
+});
+
+test("a click without a selection leaves the clipboard alone", async () => {
+  await clearScreen();
+  await copy(page, "untouched");
+  await run(page, "echo nothing", /^nothing/m);
+  await clickText(page, "nothing");
+  await rightClick(["Control"]);
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "untouched");
+  assert.doesNotMatch(await screenText(page), /untouched/);
+});
+
+test("a program that uses the mouse gets the right-click itself", async () => {
+  await clearScreen();
+  await copy(page, "from-clipboard");
+  await run(page, String.raw`printf '\e[?1000h\e[?1006hready\n'; cat -v`, /^ready/m);
+  await rightClick();
+  await waitForText(page, /\^\[\[<2;/);
+  assert.doesNotMatch(await screenText(page), /from-clipboard/);
+  await rightClick(["Shift"]);
+  await waitForText(page, "from-clipboard");
+  await page.keyboard.press("Control+c");
+  await run(page, String.raw`printf '\e[?1000l\e[?1006l'; echo off`, /^off/m);
+});
+
 // V-17
 test("programs cannot use the clipboard, and their titles are cleaned", async () => {
   await clearScreen();
@@ -88,6 +146,10 @@ test("a link shows its real address first, and only web links open", async () =>
   const link = (address: string, text: string): string =>
     String.raw`printf '\e]8;;${address}\e\\${text}\e]8;;\e\\\n'`;
   await run(page, link("https://evil.example/x", "https://bank.example"), /^https:\/\/bank/m);
+  await clickText(page, "https://bank.example", { button: "right" });
+  await waitForText(page, "$ untouched");
+  assert.equal(await page.locator("#link-dialog").isVisible(), false);
+  await page.keyboard.press("Control+c");
   await clickText(page, "https://bank.example");
   await page.locator("#link-address", { hasText: "https://evil.example/x" }).waitFor();
   await page.getByRole("button", { name: "Cancel" }).click();

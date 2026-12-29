@@ -1,7 +1,7 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import type { Size } from "./connection.ts";
-import { arrowKey, cleanPaste, isHiddenPaste, shortcutFor } from "./input.ts";
+import { arrowKey, cleanPaste, isHiddenPaste, isPasteClick, shortcutFor } from "./input.ts";
 import type { Arrow } from "./input.ts";
 import { cleanTitle } from "./labels.ts";
 import { readTheme } from "./theme.ts";
@@ -13,6 +13,7 @@ export interface ViewEvents {
   onLink: (address: string) => void;
   onLeave: () => void;
   onCopyFailed: () => void;
+  onPasteFailed: () => void;
 }
 
 Terminal.strings.promptLabel = "Terminal. Press Control, Shift and Space to leave it.";
@@ -36,7 +37,9 @@ export class View {
       scrollback: 5000,
       minimumContrastRatio: 4.5,
       theme: readTheme(),
-      linkHandler: { activate: (_event, address) => { events.onLink(address); } },
+      linkHandler: { activate: (event, address) => { this.#followLink(event, address); } },
+      // Would replace the clipboard just before a right-click pastes it.
+      rightClickSelectsWord: false,
     });
     this.#terminal.loadAddon(this.#fit);
     this.#terminal.attachCustomKeyEventHandler((event) => this.#allowKey(event));
@@ -80,6 +83,15 @@ export class View {
     this.#terminal.paste(cleanPaste(text));
   }
 
+  /** For a button or right-click, where the browser sends no paste event. */
+  async pasteClipboard(): Promise<void> {
+    try {
+      this.paste(await navigator.clipboard.readText());
+    } catch {
+      this.#events.onPasteFailed();
+    }
+  }
+
   pressArrow(direction: Arrow): void {
     this.press(arrowKey(direction, this.#terminal.modes.applicationCursorKeysMode));
   }
@@ -117,9 +129,37 @@ export class View {
     this.#terminal.onTitleChange((title) => {
       this.#events.onTitle(cleanTitle(title));
     });
+    this.element.addEventListener("mousedown", (event) => { this.#copyOnRelease(event); });
+    this.element.addEventListener("contextmenu", (event) => { this.#pasteOnClick(event); }, true);
     // Ahead of xterm.js, which would send control characters along.
     this.element.addEventListener("paste", (event) => { this.#pasteSafely(event); }, true);
     this.element.addEventListener("beforeinput", (event) => { this.#catchHiddenPaste(event); }, true);
+  }
+
+  /**
+   * The mouse may be released anywhere. xterm.js has an event for selections too,
+   * but stays silent when new text is selected in the same place as before.
+   */
+  #copyOnRelease(event: MouseEvent): void {
+    if (event.button === 0) {
+      document.addEventListener("mouseup", () => { void this.#copySelection(); }, { once: true });
+    }
+  }
+
+  /** xterm.js also reports links that were clicked with another button. */
+  #followLink(event: MouseEvent, address: string): void {
+    if (event.button === 0) {
+      this.#events.onLink(address);
+    }
+  }
+
+  #pasteOnClick(event: PointerEvent): void {
+    if (isPasteClick(event, this.#terminal.modes.mouseTrackingMode !== "none")) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.focus();
+      void this.pasteClipboard();
+    }
   }
 
   #pasteSafely(event: ClipboardEvent): void {
@@ -139,7 +179,7 @@ export class View {
     const shortcut = shortcutFor(event, this.#terminal.hasSelection());
     if (shortcut === "copy") {
       event.preventDefault();
-      void this.#copySelection();
+      void this.#copySelection().then(() => { this.#terminal.clearSelection(); });
     } else if (shortcut === "leave") {
       event.preventDefault();
       this.#events.onLeave();
@@ -149,9 +189,11 @@ export class View {
   }
 
   async #copySelection(): Promise<void> {
+    if (!this.#terminal.hasSelection()) {
+      return;
+    }
     try {
       await navigator.clipboard.writeText(this.#terminal.getSelection());
-      this.#terminal.clearSelection();
     } catch {
       this.#events.onCopyFailed();
     }

@@ -100,15 +100,17 @@ export async function signIn(page: Page): Promise<void> {
   await page.waitForURL(`${origin}/`);
 }
 
+type ClickOptions = Parameters<Page["mouse"]["click"]>[2];
+
 /** Clicks where a person would. In xterm.js, another layer lies over the text. */
-export async function clickText(page: Page, text: string, clickCount = 1): Promise<void> {
+export async function clickText(page: Page, text: string, options: ClickOptions = {}): Promise<void> {
   const line = page.locator(".terminal-text:not([hidden]) .xterm-rows span", { hasText: text });
   const box = await line.last().boundingBox();
   assert.ok(box, `"${text}" is not on the screen`);
   // xterm.js looks for links again when the mouse comes from another line.
   await page.mouse.move(box.x + 8, box.y + 10 * box.height);
   await page.mouse.move(box.x + 8, box.y + box.height / 2);
-  await page.mouse.click(box.x + 12, box.y + box.height / 2, { clickCount });
+  await page.mouse.click(box.x + 12, box.y + box.height / 2, options);
 }
 
 /** Everything xterm.js shows, as one text. */

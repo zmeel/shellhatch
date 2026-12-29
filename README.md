@@ -178,8 +178,8 @@ Checks on your own server and devices:
 
 | To do | Do this |
 |---|---|
-| Copy | Select text, then Ctrl+C. Without a selection, Ctrl+C stops the running program. |
-| Paste | Ctrl+V. Several lines wait until you press Enter, if the program supports it. The shell does. |
+| Copy | Select text with the mouse. It is copied at once, like in PuTTY. Ctrl+C also copies a selection. Without one, it stops the running program. |
+| Paste | Right-click or Ctrl+V. Several lines wait until you press Enter, if the program supports it. The shell does. |
 | Leave the terminal with the keyboard | Ctrl+Shift+Space |
 | Change text size, theme or glass effect | Menu → Settings |
 | Close everything | Menu → Log out |
@@ -190,6 +190,10 @@ It also works on a phone, with extra keys below the terminal:
 
 ![ShellHatch on a phone](docs/images/phone.webp)
 
+- Your browser may ask once if ShellHatch may read the clipboard. Allow it, or a
+  right-click cannot paste. Some browsers show a small *Paste* button every time instead.
+- Ctrl+right-click opens the menu of the browser. In programs that use the mouse, hold
+  Shift to select or paste.
 - On a server with an older bash, pasted lines run at once.
   Run this there once and log in again (needs bash 4.4 or newer):
   `echo 'set enable-bracketed-paste on' >> ~/.inputrc`

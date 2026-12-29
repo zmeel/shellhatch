@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { arrowKey, cleanPaste, isHiddenPaste, shortcutFor, toChunks, withControl } from "../src/terminal/input.ts";
-import type { KeyPress } from "../src/terminal/input.ts";
+import {
+  arrowKey,
+  cleanPaste,
+  isHiddenPaste,
+  isPasteClick,
+  shortcutFor,
+  toChunks,
+  withControl,
+} from "../src/terminal/input.ts";
+import type { Click, KeyPress } from "../src/terminal/input.ts";
 
 function press(key: string, held: Partial<KeyPress> = {}): KeyPress {
   return {
@@ -33,6 +41,23 @@ test("Ctrl+V pastes, with or without a selection", () => {
 test("Ctrl+Shift+Space leaves the terminal, Ctrl+Space does not", () => {
   assert.equal(shortcutFor(press(" ", { shiftKey: true }), false), "leave");
   assert.equal(shortcutFor(press(" "), false), "none");
+});
+
+function click(details: Partial<Click> = {}): Click {
+  return { button: 2, ctrlKey: false, shiftKey: false, pointerType: "mouse", ...details };
+}
+
+// V-18
+test("only a plain right-click pastes", () => {
+  assert.equal(isPasteClick(click(), false), true);
+  assert.equal(isPasteClick(click({ button: 0 }), false), false);
+  assert.equal(isPasteClick(click({ ctrlKey: true }), false), false);
+  assert.equal(isPasteClick(click({ pointerType: "touch" }), false), false);
+});
+
+test("a program that uses the mouse gets the right-click, unless Shift is held", () => {
+  assert.equal(isPasteClick(click(), true), false);
+  assert.equal(isPasteClick(click({ shiftKey: true }), true), true);
 });
 
 // V-18

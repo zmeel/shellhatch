@@ -29,6 +29,19 @@ function holdsOnlyControl(press: KeyPress): boolean {
   return press.ctrlKey && !press.altKey && !press.metaKey;
 }
 
+export type Click = Pick<PointerEvent, "button" | "ctrlKey" | "shiftKey" | "pointerType">;
+
+/**
+ * A right-click pastes, like in PuTTY. A long press on a touch screen also asks
+ * for a menu, but nobody expects that to paste. With Ctrl, the menu of the
+ * browser stays available. Programs that use the mouse get the click themselves,
+ * unless Shift is held.
+ */
+export function isPasteClick(click: Click, programUsesMouse: boolean): boolean {
+  const isPlainRightClick = click.button === 2 && !click.ctrlKey && click.pointerType !== "touch";
+  return isPlainRightClick && (click.shiftKey || !programUsesMouse);
+}
+
 /**
  * Removes control characters, except tabs and line breaks. Among them is the
  * escape character, with which hidden text could end the paste early and run

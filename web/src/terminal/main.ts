@@ -41,11 +41,7 @@ const workspace: Workspace = new Workspace({
   mayReconnect: () => presence.beat(),
   onLink: askAboutLink,
 });
-const keyBar: KeyBar = new KeyBar(() => workspace.activeView, {
-  onPasteFailed: () => {
-    status.showNotice({ text: "The browser did not allow pasting. Allow clipboard access for this site." });
-  },
-});
+const keyBar: KeyBar = new KeyBar(() => workspace.activeView);
 
 /** The terminals go first, so that nobody can read them on the way out. */
 function leave(): void {
