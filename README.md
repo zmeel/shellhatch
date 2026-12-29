@@ -22,15 +22,6 @@ connection, so security comes first:
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md): how it works inside
 - [Security policy](SECURITY.md): how to report a vulnerability
 
-## Is it for you?
-
-- It is for **one person** per installation. There are no user accounts.
-- It works only with **Cloudflare Access**. Cloudflare can read everything that passes,
-  including passwords you type in the terminal. If you do not want that, use SSH over
-  a VPN instead.
-- It is tested on Linux with an Intel or AMD processor. The base images also exist for
-  ARM, such as a Raspberry Pi, but nobody has tried that yet.
-
 ## What you need
 
 - A Linux server with Docker 20.10 or newer and the Compose plugin
