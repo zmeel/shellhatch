@@ -1,0 +1,27 @@
+# The address to listen on is added by start-shell-box.
+HostKey /login/host_key
+PidFile none
+SetEnv LANG=C.UTF-8
+
+# sshd runs without root, so it reads the password hash itself.
+UsePAM no
+PasswordAuthentication yes
+KbdInteractiveAuthentication no
+PubkeyAuthentication no
+PermitRootLogin no
+LoginGraceTime 30
+MaxAuthTries 3
+# All logins come from ShellHatch, which limits wrong attempts itself. Blocking
+# its address here would lock the user out.
+PerSourcePenalties no
+
+# This is a shell, not a way into the network behind it.
+AllowTcpForwarding no
+AllowStreamLocalForwarding no
+AllowAgentForwarding no
+X11Forwarding no
+PermitTunnel no
+PermitUserRC no
+
+PrintLastLog no
+PrintMotd no

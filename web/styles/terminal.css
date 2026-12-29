@@ -1,0 +1,276 @@
+.workspace {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  height: 100%;
+  padding: 10px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px;
+}
+
+.tabs {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  display: flex;
+  flex: 0 1 220px;
+  align-items: center;
+  min-width: 128px;
+  border-radius: var(--radius-control);
+}
+
+.tab-name {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px 0 14px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab-close {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-inline-end: 6px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--ink);
+  background: none;
+  cursor: pointer;
+}
+
+.tab-close .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.tab-active {
+  background: var(--glass-raised);
+  box-shadow: var(--shadow-edge);
+}
+
+.tab-active .tab-name {
+  font-weight: 620;
+}
+
+.topbar .tab-name:focus-visible,
+.topbar .tab-close:focus-visible {
+  outline-offset: -3px;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tools output {
+  min-width: 2.2em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.screen {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  color: var(--terminal-ink);
+  background: var(--terminal);
+  box-shadow: var(--shadow-float);
+}
+
+.screen pre {
+  height: 100%;
+  margin: 0;
+  padding: 16px 18px;
+  overflow: auto;
+  font: var(--terminal-size) / 1.4 var(--font-terminal);
+}
+
+.red {
+  color: var(--terminal-red);
+}
+
+.green {
+  color: var(--terminal-green);
+}
+
+.yellow {
+  color: var(--terminal-yellow);
+}
+
+.blue {
+  color: var(--terminal-blue);
+}
+
+.cyan {
+  color: var(--terminal-cyan);
+}
+
+.dim {
+  color: var(--terminal-dim);
+}
+
+.cursor {
+  color: var(--terminal);
+  background: var(--terminal-ink);
+}
+
+/* Covers the terminal, so the panel on top of it is solid. */
+.cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: auto;
+  background: color-mix(in srgb, var(--terminal) 82%, transparent);
+}
+
+.panel {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 400px);
+  padding: 24px;
+  color: var(--ink);
+}
+
+.panel h2 {
+  font-size: 21px;
+  line-height: 1.2;
+}
+
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.choice {
+  display: flex;
+  gap: 4px;
+}
+
+.choice .button[aria-pressed="true"] {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+
+.menu {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  gap: 4px;
+  width: 236px;
+  padding: 8px;
+}
+
+.menu .button {
+  justify-content: flex-start;
+}
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 15px;
+}
+
+.statusbar .status-end {
+  margin-inline-start: auto;
+}
+
+.keybar {
+  display: none;
+  gap: 4px;
+  padding: 6px;
+}
+
+.keybar .button {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.keybar .keybar-wide {
+  flex: 1.5;
+}
+
+@media (max-width: 640px) {
+  .workspace {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .tools .wide-only,
+  .statusbar .status-end {
+    display: none;
+  }
+
+  .screen pre {
+    padding: 12px;
+  }
+
+  .keybar {
+    display: flex;
+  }
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.statusbar .button {
+  min-height: 32px;
+  margin-inline-start: auto;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+
+.menu-note {
+  padding: 4px 10px 6px;
+  font-size: 14px;
+}

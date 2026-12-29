@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- include: head.html -->
+    <title>Terminal – ShellHatch</title>
+    <link rel="stylesheet" href="/assets/app/terminal.css" id="styles" nonce="{{.StyleNonce}}" />
+    <script type="module" src="/assets/app/terminal.js"></script>
+  </head>
+  <body class="terminal-page">
+    <!-- include: icons.html -->
+    <!-- include: backdrop.html -->
+    <main class="workspace">
+      <header class="topbar glass">
+        <div class="tabs" id="tabs" aria-label="Terminals" role="group"></div>
+        <div class="tools">
+          <button type="button" class="button button-icon" id="new-terminal" aria-label="New terminal">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus" /></svg>
+          </button>
+          <button
+            type="button"
+            class="button button-icon wide-only"
+            data-text-step="-1"
+            aria-label="A− Smaller text"
+          >
+            A−
+          </button>
+          <output class="wide-only" data-text-size aria-label="Text size"></output>
+          <button
+            type="button"
+            class="button button-icon wide-only"
+            data-text-step="1"
+            aria-label="A+ Larger text"
+          >
+            A+
+          </button>
+          <button
+            type="button"
+            class="button button-icon"
+            id="open-menu"
+            popovertarget="menu"
+            aria-label="Menu"
+          >
+            <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="screen" aria-label="Terminal">
+        <div class="views" id="views"></div>
+        <div class="cover" id="cover" hidden>
+          <section class="panel solid" aria-labelledby="cover-title">
+            <h2 id="cover-title" tabindex="-1">Loading</h2>
+            <div class="panel-text" id="cover-text"></div>
+            <div role="alert"><p class="message" id="cover-error" hidden></p></div>
+            <div class="panel-actions" id="cover-buttons"></div>
+          </section>
+        </div>
+      </section>
+
+      <footer class="statusbar glass">
+        <span class="status" id="status" role="status"></span>
+        <button type="button" class="button" id="notice-button" hidden></button>
+        <span class="status-end muted" id="status-end"></span>
+      </footer>
+
+      <nav class="keybar glass" id="keybar" aria-label="Extra keys">
+        <button type="button" class="button" data-key="escape">Esc</button>
+        <button type="button" class="button" data-key="tab">Tab</button>
+        <button type="button" class="button" data-key="control" id="key-control" aria-pressed="false">
+          Ctrl
+        </button>
+        <button type="button" class="button" data-key="left" aria-label="Arrow left">←</button>
+        <button type="button" class="button" data-key="up" aria-label="Arrow up">↑</button>
+        <button type="button" class="button" data-key="down" aria-label="Arrow down">↓</button>
+        <button type="button" class="button" data-key="right" aria-label="Arrow right">→</button>
+        <button type="button" class="button keybar-wide" data-key="paste">Paste</button>
+      </nav>
+    </main>
+
+    <div class="menu solid" id="menu" popover aria-label="Menu" role="group">
+      <button
+        type="button"
+        class="button"
+        id="open-settings"
+        popovertarget="menu"
+        popovertargetaction="hide"
+      >
+        <svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg> Settings
+      </button>
+      <button type="button" class="button" id="log-out">
+        <svg class="icon" aria-hidden="true"><use href="#i-leave" /></svg> Log out
+      </button>
+      <p class="muted menu-note">Logging out closes all terminals.</p>
+    </div>
+
+    <dialog class="panel solid" id="settings" aria-labelledby="settings-title">
+      <form method="dialog" class="panel-form">
+        <h2 id="settings-title">Settings</h2>
+        <div class="setting" role="group" aria-label="Theme">
+          <span>Theme</span>
+          <span class="choice">
+            <button type="button" class="button" data-theme-choice="system">System</button>
+            <button type="button" class="button" data-theme-choice="light">Light</button>
+            <button type="button" class="button" data-theme-choice="dark">Dark</button>
+          </span>
+        </div>
+        <div class="setting" role="group" aria-label="Glass effect">
+          <span>Glass effect</span>
+          <span class="choice">
+            <button type="button" class="button" data-glass-choice="on">On</button>
+            <button type="button" class="button" data-glass-choice="off">Off</button>
+          </span>
+        </div>
+        <div class="setting" role="group" aria-label="Text size">
+          <span>Text size</span>
+          <span class="choice">
+            <button type="button" class="button button-icon" data-text-step="-1" aria-label="A− Smaller text">
+              A−
+            </button>
+            <output data-text-size aria-label="Text size"></output>
+            <button type="button" class="button button-icon" data-text-step="1" aria-label="A+ Larger text">
+              A+
+            </button>
+          </span>
+        </div>
+        <p class="muted">Press Ctrl+Shift+Space to leave the terminal with the keyboard.</p>
+        <div class="panel-actions">
+          <button type="submit" class="button button-main">Done</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="panel solid" id="link-dialog" aria-labelledby="link-title">
+      <form method="dialog" class="panel-form">
+        <h2 id="link-title">Open this link?</h2>
+        <p>A program in the terminal made this link. It leads to:</p>
+        <code class="command" id="link-address"></code>
+        <div class="panel-actions">
+          <button type="submit" class="button">Cancel</button>
+          <button type="submit" class="button button-main" id="open-link">Open link</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

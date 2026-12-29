@@ -1,0 +1,75 @@
+@import "../styles/tokens.css";
+@import "../styles/glass.css";
+@import "../styles/backdrop.css";
+@import "../styles/login.css";
+@import "../styles/terminal.css";
+
+/* Only the mockup needs what follows: the control strip and the stage. */
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.definitions {
+  position: absolute;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  overflow: auto;
+}
+
+.stage > main {
+  height: 100%;
+  min-height: 420px;
+}
+
+.stage > .login {
+  height: auto;
+}
+
+.mockup-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 6px 12px;
+  color: #ffffff;
+  background: #1b1f22;
+  font-size: 14px;
+}
+
+.mockup-controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mockup-controls select {
+  max-width: 172px;
+  min-height: 32px;
+  border: 1px solid #8a959b;
+  border-radius: 8px;
+  color: #ffffff;
+  background: #2c3337;
+  font: inherit;
+}
+
+.mockup-controls input {
+  width: 20px;
+  height: 20px;
+}
+
+@media (max-width: 640px) {
+  .mockup-controls strong {
+    display: none;
+  }
+}

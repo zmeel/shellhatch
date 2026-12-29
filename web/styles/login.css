@@ -1,0 +1,115 @@
+.login {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: 24px 16px;
+}
+
+.login-card {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 420px);
+  padding: 32px;
+  border-radius: var(--radius-card);
+}
+
+/* Real light refraction, only where the browser is known to support it. */
+:root[data-refraction="on"] .login-card {
+  backdrop-filter: url("#lens") var(--glass-filter);
+}
+
+:root[data-glass="off"] .login-card {
+  backdrop-filter: none;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 28px;
+  font-weight: 680;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.brand .icon {
+  width: 42px;
+  height: 42px;
+}
+
+.login-card h2 {
+  font-size: 22px;
+  font-weight: 660;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.login-card .button-main {
+  min-height: 54px;
+  font-size: 17px;
+}
+
+.login-form {
+  display: grid;
+  gap: 10px;
+}
+
+.setup-code {
+  font: 600 16px/1.2 var(--font-terminal);
+}
+
+.command {
+  display: block;
+  margin-top: 6px;
+  font: 14px/1.5 var(--font-terminal);
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  display: flex;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.message {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--ink-danger);
+  border-radius: var(--radius-control);
+  color: var(--ink-danger);
+  background: var(--solid-fill);
+  font-size: 15px;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  list-style: none;
+}
+
+.steps li {
+  padding-top: 10px;
+  border-top: 4px solid color-mix(in srgb, var(--ink-muted) 35%, transparent);
+}
+
+.steps li[data-state="done"],
+.steps li[aria-current] {
+  border-color: var(--accent);
+}
+
+.steps strong {
+  display: block;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 26px 22px;
+  }
+}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- include: head.html -->
+    <title>Sign in – ShellHatch</title>
+    <link rel="stylesheet" href="/assets/public/login.css" />
+    <script type="module" src="/assets/public/login.js"></script>
+  </head>
+  <body>
+    <!-- include: icons.html -->
+    <!-- include: lens.html -->
+    <!-- include: backdrop.html -->
+    <main class="login">
+      <section class="login-card glass" aria-labelledby="title">
+        <h1 class="brand" id="title">
+          <svg class="icon" aria-hidden="true"><use href="#i-logo" /></svg> ShellHatch
+        </h1>
+        <p class="muted">Use the passkey you saved for ShellHatch.</p>
+        <!-- include: message.html -->
+        <p id="setup-link" hidden><a class="link" href="/setup">Set up passkey</a></p>
+        <button type="button" class="button button-main" id="sign-in" autofocus>
+          <svg class="icon" aria-hidden="true"><use href="#i-key" /></svg>
+          Sign in with passkey
+        </button>
+        <p class="hint muted">
+          <svg class="icon" aria-hidden="true"><use href="#i-phone" /></svg>
+          <span>
+            Passkey on your phone? In the next window, choose to use another device and scan the QR
+            code.
+          </span>
+        </p>
+        <!-- include: steps.html -->
+      </section>
+    </main>
+  </body>
+</html>

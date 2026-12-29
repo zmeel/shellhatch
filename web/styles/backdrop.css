@@ -1,0 +1,51 @@
+/* A ship's hatch in soft colours, so that the glass has something to bend. */
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 70% at 12% 8%, var(--backdrop-sun), transparent 70%),
+    radial-gradient(55% 65% at 92% 22%, var(--backdrop-coral), transparent 70%),
+    radial-gradient(70% 80% at 80% 100%, var(--backdrop-deep), transparent 72%),
+    radial-gradient(60% 70% at 8% 100%, var(--backdrop-sea), transparent 72%), var(--backdrop);
+}
+
+.backdrop svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(118vh, 760px);
+  height: max(118vh, 760px);
+  transform: translate(-50%, -50%);
+  fill: none;
+}
+
+.hatch-rim {
+  stroke: var(--backdrop-rim);
+  stroke-width: 26;
+  opacity: 0.42;
+}
+
+.hatch-seal {
+  stroke: var(--backdrop-sea);
+  stroke-width: 8;
+  opacity: 0.45;
+}
+
+.hatch-wheel {
+  stroke: var(--backdrop-coral);
+  stroke-width: 20;
+  stroke-linecap: round;
+  opacity: 0.42;
+}
+
+.hatch-bolts {
+  fill: var(--backdrop-sun);
+  opacity: 0.7;
+}
+
+/* Behind the terminal the backdrop stays quiet. */
+.backdrop-quiet svg {
+  opacity: 0.35;
+}

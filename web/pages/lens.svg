@@ -1,0 +1,16 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>
+<linearGradient id='x'>
+<stop stop-color='red'/>
+<stop offset='1' stop-color='#000'/>
+</linearGradient>
+<linearGradient id='y' x2='0' y2='1'>
+<stop stop-color='#0f0'/>
+<stop offset='1' stop-color='#000'/>
+</linearGradient>
+<filter id='b'>
+<feGaussianBlur stdDeviation='4'/>
+</filter>
+<rect width='100' height='100' fill='url(#x)'/>
+<rect width='100' height='100' fill='url(#y)' style='mix-blend-mode:screen'/>
+<rect x='9' y='9' width='82' height='82' rx='9' fill='#808000' filter='url(#b)'/>
+</svg>

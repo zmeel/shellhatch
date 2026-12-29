@@ -1,0 +1,103 @@
+# ShellHatch and its shell box. The README explains each step.
+# Settings come from a file named .env next to this one; see .env.example.
+name: shellhatch
+
+x-hardening: &hardening
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  # A crash must not write passwords from memory to disk.
+  ulimits: { core: 0 }
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  shellhatch:
+    <<: *hardening
+    container_name: ${COMPOSE_PROJECT_NAME:-shellhatch}
+    build: .
+    image: shellhatch:local
+    # The images are built here. Never run one that somebody else made.
+    pull_policy: never
+    user: "65532:65532"
+    mem_limit: 256m
+    pids_limit: 128
+    # Only cloudflared on the server itself may connect.
+    ports: ["127.0.0.1:${SHELLHATCH_PORT:-8080}:8080"]
+    environment:
+      SHELLHATCH_ORIGIN: ${SHELLHATCH_ORIGIN:-}
+      SHELLHATCH_RP_ID: ${SHELLHATCH_RP_ID:-}
+      SHELLHATCH_ACCESS_TEAM_DOMAIN: ${SHELLHATCH_ACCESS_TEAM_DOMAIN:-}
+      SHELLHATCH_ACCESS_AUDIENCE: ${SHELLHATCH_ACCESS_AUDIENCE:-}
+      SHELLHATCH_ACCESS_EMAIL: ${SHELLHATCH_ACCESS_EMAIL:-}
+      # Only on the network of cloudflared, so that the shell box cannot connect.
+      SHELLHATCH_LISTEN_ADDRESS: ${SHELLHATCH_NETWORK:-10.213.76}.18:8080
+      SHELLHATCH_SSH_ADDRESS: shellbox:2222
+      SHELLHATCH_SSH_HOST_KEY: ${SHELLHATCH_SSH_HOST_KEY:-}
+      SHELLHATCH_SESSION_IDLE: ${SHELLHATCH_SESSION_IDLE:-30m}
+      SHELLHATCH_SESSION_ABSOLUTE: ${SHELLHATCH_SESSION_ABSOLUTE:-12h}
+      SHELLHATCH_DETACH_TIMEOUT: ${SHELLHATCH_DETACH_TIMEOUT:-15m}
+      SHELLHATCH_MAX_TERMINALS: ${SHELLHATCH_MAX_TERMINALS:-8}
+    volumes: ["passkey:/data"]
+    tmpfs: ["/run/shellhatch:mode=0700,uid=65532,gid=65532"]
+    networks:
+      web: { ipv4_address: "${SHELLHATCH_NETWORK:-10.213.76}.18" }
+      # Fixed, or it could take the address of the shell box by starting first.
+      link: { ipv4_address: "${SHELLHATCH_NETWORK:-10.213.76}.3" }
+
+  shellbox:
+    <<: *hardening
+    container_name: ${COMPOSE_PROJECT_NAME:-shellhatch}-shellbox
+    build: shellbox
+    image: shellhatch-shellbox:local
+    pull_policy: never
+    hostname: shellbox
+    mem_limit: 1g
+    pids_limit: 512
+    # The kernel of a Synology NAS ignores pids_limit, so nproc sets the same limit.
+    ulimits: { core: 0, nproc: 512 }
+    environment:
+      SHELLBOX_LISTEN_ADDRESS: ${SHELLHATCH_NETWORK:-10.213.76}.2
+    volumes: ["login:/login:ro", "home:/home/box"]
+    tmpfs: ["/tmp:mode=1777", "/run"]
+    networks:
+      outside:
+      link: { ipv4_address: "${SHELLHATCH_NETWORK:-10.213.76}.2" }
+
+  # Sets the username and password of the shell box:
+  #   docker compose run --rm setup-login
+  setup-login:
+    <<: *hardening
+    profiles: [setup]
+    image: shellhatch-shellbox:local
+    pull_policy: never
+    restart: "no"
+    command: setup-login
+    user: "0:0"
+    network_mode: none
+    volumes: ["login:/login"]
+    tmpfs: ["/tmp:mode=1777"]
+
+# The addresses are fixed, so that a firewall rule keeps matching.
+networks:
+  # For cloudflared, and for fetching the signing keys of Cloudflare Access.
+  web:
+    ipam:
+      config: [{ subnet: "${SHELLHATCH_NETWORK:-10.213.76}.16/28" }]
+  # Between the two containers. Nothing else can use it.
+  link:
+    internal: true
+    ipam:
+      config: [{ subnet: "${SHELLHATCH_NETWORK:-10.213.76}.0/28" }]
+  # The way from the shell box to your servers.
+  outside:
+    ipam:
+      config: [{ subnet: "${SHELLHATCH_NETWORK:-10.213.76}.32/28" }]
+
+volumes:
+  passkey:
+  login:
+  home:

@@ -1,0 +1,66 @@
+#!/bin/sh
+# Sets the username and password of the shell box. Run it as root, in a
+# separate container that shares only the login volume.
+set -eu
+
+minimum_length=12
+
+fail() {
+    echo "$1" >&2
+    exit 1
+}
+
+# Reads one line without showing it, when someone is typing.
+read_hidden() {
+    if [ -t 0 ]; then
+        printf '%s' "$1" >&2
+        trap 'stty echo' EXIT INT TERM
+        stty -echo
+        IFS= read -r answer
+        stty echo
+        trap - EXIT INT TERM
+        printf '\n' >&2
+    else
+        IFS= read -r answer
+    fi
+}
+
+read_username() {
+    [ ! -t 0 ] || printf 'Username: ' >&2
+    IFS= read -r username
+    printf '%s' "$username" | grep -Eqx '[a-z][a-z0-9_-]{0,30}' ||
+        fail "Use a lower case letter, followed by letters, digits, - or _."
+    [ "$username" != root ] || fail "Choose another name than root."
+}
+
+read_password() {
+    read_hidden "Password (at least $minimum_length characters): "
+    password=$answer
+    [ "${#password}" -ge "$minimum_length" ] || fail "The password is too short."
+    read_hidden "Repeat the password: "
+    [ "$answer" = "$password" ] || fail "The passwords are not the same."
+}
+
+# The shell runs as another user, who can read these files but not change them.
+write_login() {
+    hash=$(printf '%s' "$password" | mkpasswd --method=yescrypt --stdin)
+    umask 022
+    printf 'root:*:20000::::::\n%s:%s:20000::::::\n' "$username" "$hash" >/login/shadow.new
+    printf 'root:x:0:0:root:/root:/usr/sbin/nologin\n%s:x:28722:28722::/home/box:/bin/bash\n' \
+        "$username" >/login/passwd.new
+    mv /login/shadow.new /login/shadow
+    mv /login/passwd.new /login/passwd
+}
+
+create_host_key() {
+    [ -s /login/host_key ] || ssh-keygen -q -t ed25519 -N '' -C shellbox -f /login/host_key
+    chmod 644 /login/host_key
+}
+
+[ "$(id -u)" = 0 ] || fail "Run this command as root, with: --user 0"
+read_username
+read_password
+write_login
+create_host_key
+echo "The login is ready. Put this line in the .env file of ShellHatch:" >&2
+echo "SHELLHATCH_SSH_HOST_KEY=$(cut -d' ' -f1,2 /login/host_key.pub)"

@@ -1,0 +1,46 @@
+version: "2"
+run:
+  build-tags: [containers]
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - cyclop
+    - errorlint
+    - forbidigo
+    - funlen
+    - gosec
+    - misspell
+    - nestif
+    - noctx
+    - nolintlint
+  settings:
+    cyclop:
+      max-complexity: 8
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+    forbidigo:
+      forbid:
+        - pattern: ssh\.InsecureIgnoreHostKey
+          msg: The host key must always be verified (M-21).
+        - pattern: template\.(HTML|JS|CSS|URL)
+          msg: Never mark text as safe markup (M-15).
+      analyze-types: true
+    # funlen does not count the first and last line of a function, so 18 here
+    # means 20 lines in total, the same as in ESLint.
+    funlen:
+      lines: 18
+      statements: 20
+      ignore-comments: false
+    nestif:
+      min-complexity: 3
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+formatters:
+  enable:
+    - gofmt
