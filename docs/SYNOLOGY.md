@@ -38,6 +38,15 @@ shell box does not answer".
 
 ## Safety
 
+New files in a shared folder get the permissions of that folder, often with read access
+for everyone. The `chmod` from the installation changes that for `.env`. Check it with:
+
+```bash
+sudo /usr/syno/bin/synoacltool -get .env
+```
+
+It must say *It's Linux mode*.
+
 - [ ] DSM asks for a second factor when you log in.
 - [ ] Only your own administrator account can write to the shared folder `docker`.
 - [ ] DSM and Container Manager are up to date.
