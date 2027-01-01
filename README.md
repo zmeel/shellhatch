@@ -57,6 +57,13 @@ cd shellhatch
 sudo cp .env.example .env
 ```
 
+```bash
+sudo chmod 600 .env
+```
+
+That last command keeps other accounts on the server out of your settings. There are no
+passwords in them, but they do contain your email address and your Cloudflare settings.
+
 All commands below run in this folder. The next steps tell you what to put in `.env`.
 You can edit it with `sudo vi .env`.
 

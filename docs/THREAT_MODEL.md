@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Status | **Approved on 2026-12-28**, including the shell box and all accepted risks in section 10. Mitigations and tests are built step by step; see the [implementation plan](IMPLEMENTATION_PLAN.md). |
-| Last changed | 2026-12-29 |
+| Last changed | 2027-01-01 |
 | Update when | A route, dependency, trust boundary, timeout, stored value or login step changes. The same commit must update this file. |
 
 ShellHatch puts a **shell box** behind a web page. The shell box is a small Linux
@@ -139,7 +139,7 @@ that is reachable over HTTP, without exception.
 | E5 | `POST /api/heartbeat`, `POST /api/logout` | Access, session, Origin |
 | E6 | `GET /ws/terminal` (WebSocket upgrade) | Access, session, Origin. For a running terminal also ownership and a reconnect key or passkey ticket (M-34) |
 | E7 | Admin socket: `shellhatch setup-code`, `shellhatch healthcheck` | Root on the host, through `docker exec`. The shell box cannot reach it. |
-| E8 | Environment variables, compose file and source code on the host | Root on the host, and whoever can write to that shared folder |
+| E8 | Environment variables, compose file and source code on the host | Root on the host, and whoever can write to that shared folder. Only root can read `.env`, once the installation is followed. |
 | E9 | Bytes received from the shell box | Pinned host key |
 | E10 | `POST /api/confirm/*` (passkey check before opening a running terminal) | Access, session, Origin |
 | E11 | SSH port of the shell box | Only on the internal network with ShellHatch; username and password |
@@ -391,3 +391,4 @@ R-16 came with the shell box. R-19 follows from what the user asked for on 2026-
 | 2026-12-28 | After an external review: the shell box can no longer connect to the HTTP port of ShellHatch (M-35, V-25), the readable password hash and host key are named as R-18, and the README explains M-03. |
 | 2026-12-28 | Made the texts fit any Linux host instead of only a Synology NAS. "The NAS" is now "the host". What was measured on a Synology NAS still says so. No threat, mitigation, route or stored value changed. |
 | 2026-12-29 | Selecting text copies it, and a right-click pastes. Extended M-17 and V-18, added R-19. No new routes, permissions in the headers or stored values. |
+| 2027-01-01 | The installation makes `.env` readable by root only (E8). It holds no secrets, but does hold the email address and the Cloudflare settings. |
