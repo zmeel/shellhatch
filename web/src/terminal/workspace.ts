@@ -133,7 +133,7 @@ export class Workspace {
         status.showNotice({ text: "The browser did not allow copying. Allow clipboard access for this site." });
       },
       onPasteFailed: () => {
-        status.showNotice({ text: "The browser did not allow pasting. Press Ctrl+V, or allow clipboard access for this site." });
+        status.showNotice({ text: "Nothing was pasted. Try again and allow it when the browser asks, or paste with your keyboard." });
       },
     }, textSize());
     this.#views.append(view.element);

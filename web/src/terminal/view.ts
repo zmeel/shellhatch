@@ -83,10 +83,15 @@ export class View {
     this.#terminal.paste(cleanPaste(text));
   }
 
-  /** For a button or right-click, where the browser sends no paste event. */
+  /**
+   * For a button or right-click, where the browser sends no paste event. Safari
+   * first asks with a small button, and takes a moved focus for a refusal. So the
+   * focus has to wait for the answer.
+   */
   async pasteClipboard(): Promise<void> {
     try {
       this.paste(await navigator.clipboard.readText());
+      this.focus();
     } catch {
       this.#events.onPasteFailed();
     }
@@ -157,7 +162,6 @@ export class View {
     if (isPasteClick(event, this.#terminal.modes.mouseTrackingMode !== "none")) {
       event.preventDefault();
       event.stopPropagation();
-      this.focus();
       void this.pasteClipboard();
     }
   }

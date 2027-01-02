@@ -44,6 +44,31 @@ test("the paste button waits for Enter as well", async () => {
   await waitForText(page, /^pasted2$/m);
 });
 
+/** Like Safari, which first asks with a small button of its own. */
+function askBeforePasting(): void {
+  (document.activeElement as HTMLElement).blur();
+  const clipboard = navigator.clipboard;
+  clipboard.readText = async () => {
+    await new Promise((resolve) => { addEventListener("allow-paste", resolve, { once: true }); });
+    Reflect.deleteProperty(clipboard, "readText");
+    return "echo allowed";
+  };
+}
+
+// Safari refuses the paste when the focus moves before the user has answered.
+test("the paste button leaves the focus alone until the browser has answered", async () => {
+  const focused = (): Promise<string | undefined> => page.evaluate(() => document.activeElement?.tagName);
+  await page.evaluate(askBeforePasting);
+  await page.getByRole("button", { name: "Paste" }).tap();
+  await page.waitForTimeout(200);
+  assert.equal(await focused(), "BODY");
+  await page.evaluate(() => dispatchEvent(new Event("allow-paste")));
+  await waitForText(page, "echo allowed");
+  assert.equal(await focused(), "TEXTAREA");
+  await page.keyboard.press("Enter");
+  await waitForText(page, /^allowed$/m);
+});
+
 // V-18
 test("clipboard text inserted by the phone keyboard waits for Enter too", async () => {
   await run(page, "clear", /^[^\n]*\$ *\n*$/);

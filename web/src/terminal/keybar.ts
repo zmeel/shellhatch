@@ -37,10 +37,13 @@ export class KeyBar {
     if (view === undefined) {
       return;
     }
+    if (key === "paste") {
+      // Takes the focus itself, once the browser allows it.
+      void view.pasteClipboard();
+      return;
+    }
     if (key === "control") {
       this.#holdControl(!this.#holdsControl);
-    } else if (key === "paste") {
-      void view.pasteClipboard();
     } else if (key in keys) {
       view.press(keys[key] ?? "");
     } else {
