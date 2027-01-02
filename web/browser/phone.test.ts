@@ -72,3 +72,17 @@ test("the text size can be changed in the settings", async () => {
   const size = await page.locator(".xterm-rows").evaluate((rows) => getComputedStyle(rows).fontSize);
   assert.equal(size, "15px");
 });
+
+test("a tablet has the extra keys as well, a computer does not", async () => {
+  const tablet = await Profile.open(browser, devices["iPad Pro 11 landscape"]);
+  const tabletPage = await tablet.newPage();
+  await setUpPasskey(tabletPage);
+  await logInToShellBox(tabletPage);
+  await tabletPage.evaluate(() => navigator.clipboard.writeText("echo from-tablet"));
+  await tabletPage.getByRole("button", { name: "Paste" }).tap();
+  await waitForText(tabletPage, "echo from-tablet");
+  const computerPage = await (await Profile.open(browser)).newPage();
+  await setUpPasskey(computerPage);
+  await logInToShellBox(computerPage);
+  assert.equal(await computerPage.getByRole("button", { name: "Paste" }).isVisible(), false);
+});

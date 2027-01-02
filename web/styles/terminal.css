@@ -249,7 +249,10 @@
   .screen pre {
     padding: 12px;
   }
+}
 
+/* A tablet is wide, but its keyboard lacks these keys as well. */
+@media (max-width: 640px), (pointer: coarse) {
   .keybar {
     display: flex;
   }
