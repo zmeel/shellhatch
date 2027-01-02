@@ -184,7 +184,8 @@ Checks on your own server and devices:
 
 ![The settings](docs/images/settings.webp)
 
-It also works on a phone, with extra keys below the terminal:
+It also works on a phone or tablet, with extra keys below the terminal. The last one
+pastes:
 
 ![ShellHatch on a phone](docs/images/phone.webp)
 
